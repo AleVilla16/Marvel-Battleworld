@@ -1597,6 +1597,11 @@ body.mt-land .end-sts{margin-bottom:10px}
 .dd-sc tr.cur td:first-child{color:#7dffa0}
 .dd-sc tr.out td{opacity:.45;text-decoration:line-through}
 .dd-sc .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* v50: menu della partita scorrevole */
+.mt-dd{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+body.mt-rot .mt-dd{max-height:calc(100vw - 80px)}
+.dd-scn{margin:0 0 4px;font-size:11px;color:var(--muted)}
 </style>
 
 <header class="top">
@@ -3563,7 +3568,7 @@ function mStart(deckId, hand, players) {
   const [vita, target] = GAME_RULES[players] || GAME_RULES[2];
   const inst = {}, pile = []; let k = 0;
   Object.entries(d.cards).forEach(([id, q]) => { for (let i = 0; i < (Number(q) || 0); i++) { const iid = 'i' + (k++); const c = S.cards[id]; inst[iid] = {id, code: c ? c.code : id, nome: c ? c.nome : '', ex: false, dmg: 0}; pile.push(iid); } });
-  M = {deckId, deckName: d.nome, hand, turn: 1, phase: 'start', vita, gloria: 0, target, players, inst, zones: {mazzo: mShuffle(pile), mano: [], campo: [], evocate: [], potere: [], scarti: [], rimosse: []}, log: [], powerTurn: 0};
+  M = {deckId, deckName: d.nome, hand, turn: 1, phase: 'start', vita, vita0: vita, gloria: 0, target, players, inst, zones: {mazzo: mShuffle(pile), mano: [], campo: [], evocate: [], potere: [], scarti: [], rimosse: []}, log: [], powerTurn: 0};
   for (let i = 0; i < hand && M.zones.mazzo.length; i++) M.zones.mano.push(M.zones.mazzo.shift());
   M.id = 'p' + Date.now().toString(36); MH = []; mLog('Partita iniziata con “' + d.nome + '”: pescate ' + M.zones.mano.length + ' carte'); mSave();
 }
@@ -3585,7 +3590,7 @@ function netSummary() {
   if (!M) return {inGame: false};
   const z = M.zones, f = [...z.campo, ...z.evocate];
   return {inGame: true, lost: M.vita <= 0 || M.lost === 'mazzo', out: !z.mazzo.length, deck: M.deckName, vita: M.vita, gloria: M.gloria, target: M.target, turn: M.turn, mano: z.mano.length, mazzo: z.mazzo.length, scarti: z.scarti.length,
-    scTop: z.scarti.length ? M.inst[z.scarti[z.scarti.length - 1]].id : '', hlim: M.hlim || 0, pwA: z.potere.filter(i => !M.inst[i].ex).length + (M.ptok || 0), pwT: z.potere.length + (M.ptok || 0), ptok: M.ptok || 0,
+    scTop: z.scarti.length ? M.inst[z.scarti[z.scarti.length - 1]].id : '', hlim: M.hlim || 0, vita0: M.vita0 || (GAME_RULES[M.players] || GAME_RULES[2])[0], pwA: z.potere.filter(i => !M.inst[i].ex).length + (M.ptok || 0), pwT: z.potere.length + (M.ptok || 0), ptok: M.ptok || 0,
     campo: f.map(netItem)};
 }
 const netName = () => NET.name || 'Giocatore';
@@ -4387,9 +4392,9 @@ function endHtml(P, wrap) {
 }
 /* tabella della partita nel menu: vita e gloria di tutti i giocatori al tavolo */
 function ddScore() {
-  const rows = [{n: netName() + ' (tu)', v: M.vita, g: M.gloria, t: M.target, h: M.zones.mano.length, me: true, cur: netLive() && NET.cur === NET.pid}];
-  if (netLive()) NET.order.concat(Object.keys(NET.players).filter(x => !NET.order.includes(x))).forEach(pid => { const p = NET.players[pid]; if (pid === NET.pid || !p || !p.s || !p.s.inGame) return; rows.push({n: p.name, v: p.s.vita, g: p.s.gloria, t: p.s.target, h: p.s.mano, cur: NET.cur === pid, lost: p.s.lost}); });
-  return `<div class="dd-sc" role="presentation"><div class="dd-sch"><b>Giocatori: ${rows.length}</b><span>Turno ${M.turn}</span></div><table><thead><tr><th>Giocatore</th><th>${IC_V}<span class="sr">Vita</span></th><th>${symIco('G', IC_G)}<span class="sr">Gloria</span></th><th>${IC_H}<span class="sr">In mano</span></th></tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}${r.cur ? ' cur' : ''}${r.lost ? ' out' : ''}"><td>${r.cur ? '▶ ' : ''}${esc(r.n)}</td><td>${Math.max(0, r.v)}</td><td>${r.g}<small>/${r.t}</small></td><td>${r.h}</td></tr>`).join('')}</tbody></table></div>`;
+  const rows = [{n: netName() + ' (tu)', v: M.vita, v0: M.vita0 || (GAME_RULES[M.players] || GAME_RULES[2])[0], hl: M.hlim || 0, g: M.gloria, t: M.target, h: M.zones.mano.length, me: true, cur: netLive() && NET.cur === NET.pid}];
+  if (netLive()) NET.order.concat(Object.keys(NET.players).filter(x => !NET.order.includes(x))).forEach(pid => { const p = NET.players[pid]; if (pid === NET.pid || !p || !p.s || !p.s.inGame) return; rows.push({n: p.name, v: p.s.vita, v0: p.s.vita0 || 0, hl: p.s.hlim || 0, g: p.s.gloria, t: p.s.target, h: p.s.mano, cur: NET.cur === pid, lost: p.s.lost}); });
+  return `<div class="dd-sc" role="presentation"><div class="dd-sch"><b>Giocatori: ${rows.length}</b><span>Turno ${M.turn}</span></div><p class="dd-scn">Vita: attuale/iniziale · Gloria: punti/obiettivo · Mano: carte/limite</p><table><thead><tr><th>Giocatore</th><th>${IC_V}<span class="sr">Vita</span></th><th>${symIco('G', IC_G)}<span class="sr">Gloria</span></th><th>${IC_H}<span class="sr">In mano</span></th></tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}${r.cur ? ' cur' : ''}${r.lost ? ' out' : ''}"><td>${r.cur ? '▶ ' : ''}${esc(r.n)}</td><td>${Math.max(0, r.v)}${r.v0 ? `<small>/${r.v0}</small>` : ''}</td><td>${r.g}<small>/${r.t}</small></td><td>${r.h}${r.hl ? `<small>/${r.hl}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function vSpectSetup() {
   return `<div class="gut"><div class="page-hd"><h1>Spettatore</h1><div class="count">Questo dispositivo mostra l’intero tavolo di una partita condivisa: il campo, la vita, la gloria e il potere di ogni giocatore. Le carte in mano restano nascoste.</div><div class="btns">${btn('Indietro', 'mMode', {cls: 'alt sm', v: ''})}</div></div>
