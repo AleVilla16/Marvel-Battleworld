@@ -1532,6 +1532,20 @@ body.mt-land .mx-opp .oh-ic.sm svg,body.mt-land .mx-opp .oh-ic.sm img{width:24px
 
 .dl-link button{background:none;border:0;padding:0;color:var(--red-text,#ff6b62);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
 .dl-link button::after{content:' ⬇'}
+
+/* v43: menu sopra a tutto, pulsante ingrandisci nelle finestre */
+.mx-top:has(.mt-dd),.mx-top:has(.mt-ddx){z-index:80}
+.zbtn{position:absolute;right:4px;top:4px;z-index:6;width:30px;height:30px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,10,26,.82);color:#fff;font:700 16px/1 system-ui,sans-serif;cursor:zoom-in;pointer-events:auto;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.zbtn:hover{background:var(--red)}
+body.mt-land .zbtn{width:24px;height:24px;font-size:13px}
+
+/* v43: avvisi più piccoli (come la scritta della home) */
+#toast div,body.mt-land #toast div{font:600 15px/1.2 var(--font-display);letter-spacing:.06em;padding:9px 14px}
+
+/* v44: mosse copiate */
+.move.cm{border-left:3px solid #7048e8}
+.move.cm .k{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.cm-l .btn{margin-top:6px}
 </style>
 
 <header class="top">
@@ -2329,9 +2343,12 @@ function applyBack() {
 function applyTheme() { applyBack(); if (S.prefs.theme === 'light') document.documentElement.dataset.theme = 'light'; else document.documentElement.removeAttribute('data-theme'); document.documentElement.dataset.mbg = MBG.some(x => x[0] === S.prefs.mbg) ? S.prefs.mbg : 'alto'; }
 const MBG = [['alto', 'Arena vista dall’alto'], ['citta', 'Arena in città'], ['tetto', 'Tetto con eliporto'], ['base', 'Base segreta'], ['fumetto', 'Fumetto'], ['lab', 'Laboratorio'], ['mistico', 'Santuario mistico'], ['rovine', 'Città in rovina'], ['ghiaccio', 'Distesa ghiacciata'], ['giungla', 'Radura nella giungla'], ['spazio', 'Spazio'], ['tinta', 'Tinta unita']];
 /* la finestra aperta in partita resta allo stesso punto (e senza animazione) quando si aggiorna */
+/* in partita ogni carta nelle finestre ha il pulsante per ingrandirla */
+function decorateZoom() { $$('.mxp-box .art').forEach(a => { if (a.closest('.mxp-ca') || a.querySelector(':scope > .zbtn')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'zbtn'; b.dataset.act = 'artZoom'; b.setAttribute('aria-label', 'Ingrandisci la carta'); b.title = 'Ingrandisci'; b.textContent = '⤢'; a.appendChild(b); }); }
 function renderAll() {
   const box = document.querySelector('.mxp-box'), pk = S.mPop ? S.mPop.type + ':' + (S.mPop.iid || S.mPop.k || S.mPop.pid || '') : '', same = box && pk && box.dataset.pk === pk, top = same ? box.scrollTop : 0;
   document.body.dataset.view = S.view; renderMenu(); renderView(); if ($('#sh-pick').classList.contains('open')) renderPickerList();
+  if (S.view === 'partita') decorateZoom();
   const nb = document.querySelector('.mxp-box'); if (nb && pk) { nb.dataset.pk = pk; if (same) { nb.classList.add('still'); nb.scrollTop = top; } }
 }
 
@@ -3471,7 +3488,7 @@ function vSavedMatches() {
 const mPush = () => { MH.push(JSON.stringify(M)); if (MH.length > 40) MH.shift(); };
 const mLog = t => { M.log.unshift('T' + M.turn + ' · ' + t); M.log = M.log.slice(0, 30); if (!MFORCE) { M.tlog = (M.tlog || []).concat(t).slice(-80); } };
 const xCard = o => S.cards[o.id] || normCard(o.id, Object.assign({}, o.cd || {}, {code: (o.cd && o.cd.code) || o.code || '?', nome: (o.cd && o.cd.nome) || o.nome || 'Carta non trovata'}));
-const mCard = iid => { const st = M.inst[iid], b = xCard(st); if (!st.xab && !st.xcar && !st.rab && !st.rcar) return b; return Object.assign({}, b, {abilita: [...(b.abilita || []).filter(x => !(st.rab || []).includes(x)), ...(st.xab || [])], caratteristiche: [...(b.caratteristiche || []).filter(x => !(st.rcar || []).includes(x)), ...(st.xcar || [])]}); };
+const mCard = iid => { const st = M.inst[iid], b = xCard(st); if (!st.xab && !st.xcar && !st.rab && !st.rcar && !st.cm) return b; return Object.assign({}, b, {mosseCopiate: st.cm || [], abilita: [...(b.abilita || []).filter(x => !(st.rab || []).includes(x)), ...(st.xab || [])], caratteristiche: [...(b.caratteristiche || []).filter(x => !(st.rcar || []).includes(x)), ...(st.xcar || [])]}); };
 const mShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rollD(i + 1) - 1; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const mZoneOf = iid => Object.keys(MZ).find(z => M.zones[z].includes(iid));
 function mMove(iid, to, where) {
@@ -3510,7 +3527,7 @@ if (!NET.pid) NET.pid = 'u' + Date.now().toString(36) + Math.random().toString(3
 const netSave = () => lsSet('bw:net', {role: NET.role, code: NET.code, name: NET.name, pid: NET.pid, spect: !!NET.spect});
 const LIBS = {};
 const loadLib = url => LIBS[url] || (LIBS[url] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.onload = res; sc.onerror = () => { delete LIBS[url]; rej(new Error('load')); }; document.head.appendChild(sc); }));
-const netCd = c => ({nome: c.nome, sottonome: c.sottonome || '', code: c.code, tipo: c.tipo, classe: c.classe, rarita: c.rarita, set: c.set, costo: c.costo, forza: c.forza, resistenza: c.resistenza, gloria: c.gloria, spostamento: c.spostamento, caratteristiche: c.caratteristiche || [], abilita: c.abilita || [], affiliazioni: affList(c), mossaSpeciale: c.mossaSpeciale || null, mossaAttiva: c.mossaAttiva || '', mossaSecondaria: c.mossaSecondaria || null, mosse: cardMosse(c), chiarimenti: c.chiarimenti || ''});
+const netCd = c => ({nome: c.nome, sottonome: c.sottonome || '', code: c.code, tipo: c.tipo, classe: c.classe, rarita: c.rarita, set: c.set, costo: c.costo, forza: c.forza, resistenza: c.resistenza, gloria: c.gloria, spostamento: c.spostamento, caratteristiche: c.caratteristiche || [], abilita: c.abilita || [], affiliazioni: affList(c), mossaSpeciale: c.mossaSpeciale || null, mossaAttiva: c.mossaAttiva || '', mossaSecondaria: c.mossaSecondaria || null, mosse: cardMosse(c), chiarimenti: c.chiarimenti || '', mosseCopiate: c.mosseCopiate || []});
 const netCardOut = i => { const st = M.inst[i], c = mCard(i); return {k: i, id: st.id, code: c.code, nome: c.nome || st.nome || '', cd: netCd(c)}; };
 const netItem = i => { const st = M.inst[i], c = mCard(i); return {k: i, id: st.id, nome: st.nome || mName(i), ex: !!st.ex, dmg: st.dmg || 0, tf: st.tf || 0, tr: st.tr || 0, lock: !!st.lock, at: st.at || '', atx: st.atx || null, ao: !!st.ao, sw: !!st.sw, fc: st.fc != null ? st.fc : null, dc: st.dc != null ? st.dc : null, evo: M.zones.evocate.includes(i), f: mF(i), r: mR(i), g: mGlory(i), cst: mCost(i), tipo: c.tipo || '', cd: netCd(c)}; };
 function netSummary() {
@@ -4049,7 +4066,26 @@ function cardInfoHtml(d, ed) {
   const ms = d.mossaSpeciale || {}, m2 = d.mossaSecondaria || {}, tm = d.mosse || (typeof cardMosse === 'function' ? cardMosse(d) : []);
   return `${chips('Caratteristiche', d.caratteristiche, 'car')}${chips('Abilità speciali', d.abilita, 'ab')}
     <div class="oc-mv">${mv('Mossa speciale', ms.nome, ms.desc)}${mv('Mossa attiva', '', d.mossaAttiva)}${mv('Mossa secondaria', m2.nome, m2.desc)}</div>
-    ${tm && tm.length ? `<div class="oc-l"><div class="lbl">Tipi di mosse</div><ul class="mv-list">${tm.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
+    ${tm && tm.length ? `<div class="oc-l"><div class="lbl">Tipi di mosse</div><ul class="mv-list">${tm.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${copyHtml(d, ed, tm)}`;
+}
+/* carte con "Copia mosse": mosse speciali copiate da altre carte (anche più di una) */
+function copyHtml(d, ed, tm) {
+  const cm = d.mosseCopiate || [], can = ed && (tm || []).includes('Copia mosse') && (S.mPop || {}).type === 'card';
+  if (!cm.length && !can) return '';
+  return `<div class="oc-l cm-l"><div class="lbl">Mosse copiate</div>${cm.map((m, k) => `<div class="move cm"><div class="k">Copiata da ${esc(m.from || '')}${can ? `<button class="chip-x" data-act="cmDel" data-v="${k}" aria-label="Togli questa mossa" title="Togli">✕</button>` : ''}</div>${m.nome ? `<h3>${rich(m.nome)}</h3>` : ''}${m.desc ? `<p>${rich(m.desc)}</p>` : ''}</div>`).join('')}${can ? `<button class="btn alt sm" data-act="cmOpen">+ Copia una mossa speciale</button>` : ''}</div>`;
+}
+/* mosse speciali che si possono copiare: prima le carte in gioco, poi tutte le altre */
+function cmList(l, P) {
+  return l.map((m, k) => `<div class="move cm"><div class="k">${esc(m.kind)} · ${esc(m.from)} <small class="muted">· ${esc(m.where)}</small></div>${m.nome ? `<h3>${rich(m.nome)}</h3>` : ''}${m.desc ? `<p>${rich(m.desc)}</p>` : ''}<div class="btns" style="margin-top:6px">${btn((P.done || []).includes(m.from + '|' + m.nome) ? 'Copiata ✓' : 'Copia', 'cmAdd', {cls: 'sm', v: String(k)})}</div></div>`).join('') || '<p class="muted">Nessuna mossa speciale trovata.</p>';
+}
+function copyCands(q, self) {
+  const seen = new Set(), out = [], qq = norm(q || '');
+  const add = (c, where) => { if (!c || !c.nome) return; [['mossaSpeciale', 'Mossa speciale'], ['mossaSecondaria', 'Mossa secondaria']].forEach(([k, l]) => { const m = c[k]; if (!m || !(m.nome || m.desc)) return; const key = (c.code || c.nome) + '|' + k; if (seen.has(key)) return; if (qq && !norm([c.nome, c.code, m.nome, m.desc].join(' ')).includes(qq)) return; seen.add(key); out.push({from: c.nome, code: c.code || '', kind: l, nome: m.nome || '', desc: m.desc || '', where}); }); };
+  [...M.zones.campo, ...M.zones.evocate].filter(i => i !== self).forEach(i => add(xCard(M.inst[i]), 'In gioco (tuo)'));
+  netOpps().forEach(([, p]) => ((p.s && p.s.campo) || []).forEach(c => add(c.cd ? Object.assign({}, c.cd, {nome: c.nome || c.cd.nome}) : null, 'In gioco (' + p.name + ')')));
+  if (qq) allCards().forEach(c => add(c, 'Collezione'));
+  return out.slice(0, 60);
 }
 /* aggiunge o toglie un'abilità ('ab') o una caratteristica ('car') a una mia carta */
 function stAddX(st, w, x) { const xk = w === 'ab' ? 'xab' : 'xcar', rk = w === 'ab' ? 'rab' : 'rcar'; const r = st[rk] || []; if (r.includes(x)) { r.splice(r.indexOf(x), 1); if (!r.length) delete st[rk]; } else (st[xk] = st[xk] || []).push(x); }
@@ -4081,7 +4117,7 @@ const ordList = P => P.type === 'order' ? P.ids : P.cards;
 const ordId = (P, x) => P.type === 'order' ? x : x.k;
 let OD = null;
 document.addEventListener('pointerdown', e => {
-  const c = e.target.closest && e.target.closest('.ordr-c'); if (!c || !S.mPop || e.button > 0) return;
+  const c = e.target.closest && e.target.closest('.ordr-c'); if (!c || !S.mPop || e.button > 0 || e.target.closest('.zbtn')) return;
   OD = {c, id: c.dataset.oid, x: e.clientX, y: e.clientY, drag: false, g: null, pid: e.pointerId};
 });
 document.addEventListener('pointermove', e => {
@@ -4169,6 +4205,13 @@ function mPopHtml() {
       <div class="srch-bar">${sel ? `<b>${esc(mName(sel))}</b><span class="srch-a">${[['mano', 'In mano'], ['campo', 'In campo'], ['potere', 'Nel potere'], ['top', 'In cima'], ['bottom', 'In fondo'], ['scarti', 'Scarta']].map(([v, l]) => btn(l, 'mSearchTake', {cls: (v === 'mano' ? '' : 'alt') + ' sm', v: sel, k: v})).join('')}</span>` : '<span class="muted">Nessuna carta scelta</span>'}</div>`, 'wide');
   }
   if (P.type === 'duel') return mDuelHtml(P, wrap, row);
+  if (P.type === 'copy') {
+    if (!M.inst[P.iid]) return '';
+    const l = copyCands(P.q, P.iid);
+    return wrap('Copia una mossa · ' + esc(mName(P.iid)), `<div class="srch-top"><input id="cm-q" type="search" value="${esc(P.q || '')}" placeholder="Cerca una carta o una mossa in tutta la collezione…" autocomplete="off" aria-label="Cerca"></div>
+      <p class="mxp-hint" style="margin:6px 0 8px">Ci sono le mosse speciali delle carte in gioco; scrivi per cercare anche fra tutte le carte. Puoi copiarne più di una.</p>
+      <div id="cm-list">${cmList(l, P)}</div><div class="btns">${btn('Fatto', 'cmBack')}</div>`, 'wide');
+  }
   if (P.type === 'tok') {
     const K = P.k, nmK = K === 'F' ? 'Forza' : 'Resistenza';
     let c, cur, base, nm, ar;
@@ -4185,7 +4228,11 @@ function mPopHtml() {
   if (P.type === 'socc') return wrap('Sei attaccato!', `<p><b>${esc(P.who)}</b> attacca ${P.tgt ? esc(P.tgt) : 'te'} con <b>${esc(P.card)}</b> (forza ${P.n}).</p><p class="mxp-hint">Puoi pagare il costo di un Soccorritore e giocarlo subito esaurito: il duello si farà contro di lui.</p>
     <div class="mxp-cards">${P.opts.filter(i => M.zones.mano.includes(i)).map(i => `<div class="mxp-c"><div class="mxp-cb">${art(mCard(i), true)}</div><span>${esc(mName(i))}</span>${btn('Gioca (' + mCost(i) + ')', 'soccGo', {cls: 'sm', v: i})}</div>`).join('')}</div><div class="btns">${btn('Non giocare nessun Soccorritore', 'soccNo', {cls: 'alt'})}</div>`, 'wide');
   if (P.type === 'prot') { const i = P.iid; if (!M.inst[i]) return ''; return wrap('Protettore', `<div class="mxp-cede"><div class="mxp-ca">${art(mCard(i), true)}</div><div><p><b>${esc(mName(i))}</b> è un Protettore: può entrare in gioco subito esaurito (e proteggere gli altri da ora) oppure essere evocato normalmente.</p><div class="btns">${btn('Entra in gioco esaurito', 'mPlayPay', {v: i, k: 'ex'})}${btn('Evoca normalmente', 'mPlayPay', {cls: 'alt', v: i, k: 'evo'})}</div></div></div>`); }
-  if (P.type === 'estr') { const i = P.iid; if (!M.inst[i]) return ''; const c = mCard(i); return wrap('Estrai potere', `<div class="mxp-cede"><div class="mxp-ca">${art(c, true)}</div><div><p><b>${esc(mName(i))}</b> ${['Alleanza', 'Fumetto'].includes(c.tipo) ? 'è ' + (c.tipo === 'Alleanza' ? 'un’alleanza' : 'un fumetto') + ' e ' : ''}ha “Estrazione: No”.</p><p class="muted">Se un effetto lo permette puoi estrarla comunque.</p><div class="btns">${btn('Estrai comunque', 'mToPotere', {cls: 'danger', v: i, k: 'force'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div></div></div>`); }
+  if (P.type === 'estr') {
+    if (P.top) return wrap('Estrai potere', `<p><b>Hai già estratto potere in questo turno.</b></p><p class="muted">Di regola si estrae una sola volta per turno. Vuoi estrarre ancora la prima carta del mazzo?</p><div class="btns">${btn('Estrai ancora', 'mPowerTop', {cls: 'danger', k: 'again'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div>`);
+    const i = P.iid; if (!M.inst[i]) return ''; const c = mCard(i), again = P.again != null ? P.again : false, noEx = P.noEx != null ? P.noEx : !c.estrazione;
+    return wrap('Estrai potere', `<div class="mxp-cede"><div class="mxp-ca">${art(c, true)}</div><div>${again ? '<p><b>Hai già estratto potere in questo turno.</b> Di regola si estrae una sola volta per turno.</p>' : ''}${noEx ? `<p><b>${esc(mName(i))}</b> ${['Alleanza', 'Fumetto'].includes(c.tipo) ? 'è ' + (c.tipo === 'Alleanza' ? 'un’alleanza' : 'un fumetto') + ' e ' : ''}ha “Estrazione: No”.</p>` : ''}<p class="muted">Se un effetto lo permette puoi estrarla comunque.</p><div class="btns">${btn(again ? 'Estrai ancora' : 'Estrai comunque', 'mToPotere', {cls: 'danger', v: i, k: again && noEx ? 'force2' : again ? 'again' : 'force'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div></div></div>`);
+  }
   if (P.type === 'pow') {
     const l = [...z.potere.filter(i => !M.inst[i].ex), ...z.potere.filter(i => M.inst[i].ex)], na = l.filter(i => !M.inst[i].ex).length, sel = l.includes(P.sel) ? P.sel : '';
     const tokRow = row(`Gettoni potere <span class="muted">(si usano per pagare e poi spariscono)</span>`, mStep('mp-tok', M.ptok || 0, 0, 99), btn('Salva', 'mTokSet', {cls: 'alt sm'}));
@@ -4726,7 +4773,7 @@ const ACT = {
   mQuit() { S.mDD = false; M = null; MH = []; S.confirm = ''; S.mMode = ''; mSave(); renderAll(); toast('Partita terminata'); },
   mDraw() { if (!M || !M.zones.mazzo.length) { toast('Il mazzo è vuoto'); return; } mDo(() => { M.zones.mano.push(M.zones.mazzo.shift()); }, 'Pescata 1 carta'); },
   mShuffle() { mDo(() => { mShuffle(M.zones.mazzo); }, 'Mazzo mescolato'); toast('Mazzo mescolato'); },
-  mPowerTop() { if (!M || !M.zones.mazzo.length) { toast('Il mazzo è vuoto'); return; } if (M.powerTurn === M.turn) { toast('Puoi estrarre potere una sola volta per turno'); return; } S.mPop = null; mDo(() => { const iid = M.zones.mazzo.shift(); M.zones.potere.push(iid); M.powerTurn = M.turn; }, 'Estratto potere dal mazzo'); },
+  mPowerTop(t) { if (!M || !M.zones.mazzo.length) { toast('Il mazzo è vuoto'); return; } if (M.powerTurn === M.turn && !(t && t.dataset && t.dataset.k === 'again')) { mPopOpen({type: 'estr', top: true}); return; } S.mPop = null; mDo(() => { const iid = M.zones.mazzo.shift(); M.zones.potere.push(iid); M.powerTurn = M.turn; }, 'Estratto potere dal mazzo'); },
   mAdj(t) { const k = t.dataset.k === 'gloria' ? 'gloria' : 'vita', d = Number(t.dataset.d); mDo(() => { M[k] = Math.max(0, M[k] + d); }, (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + (k === 'vita' ? 'vita' : 'gloria') + ' (ora ' + Math.max(0, M[k] + d) + ')'); },
   mStartTurn() { if (netLocked()) { toast('Aspetta: è il turno di ' + netCurName()); return; } mBeginTurn(); },
   netOpen() { S.mDD = false; mPopOpen({type: 'net'}); },
@@ -4851,6 +4898,15 @@ const ACT = {
   noteTog() { if (S.mPop) { S.mPop.note = !S.mPop.note; renderAll(); } },
   mSeeAll(t, v) { const z = M.zones; if (v === 'mazzo') { mPopOpen({type: 'look', src: 'mazzo', all: true, ids: z.mazzo.slice()}); mLog('Guardi tutto il mazzo di pesca'); } else mPopOpen({type: 'look', src: 'scarti', all: true, ids: z.scarti.slice().reverse()}); },
   megaGet() { megaGet(); },
+  artZoom(t) { const a = t.closest('.art'); if (!a) return; const c = a.cloneNode(true); c.classList.remove('mini'); c.querySelectorAll('.zbtn').forEach(x => x.remove()); $('#zoom-in').replaceChildren(c); $('#zoom').classList.add('open'); },
+  cmOpen() { const P = S.mPop; if (!P || P.type !== 'card') return; S.mPop = {type: 'copy', iid: P.iid, q: '', done: []}; renderAll(); },
+  cmBack() { const P = S.mPop; S.mPop = {type: 'card', iid: P.iid}; renderAll(); },
+  cmAdd(t, v) {
+    const P = S.mPop, m = copyCands(P.q, P.iid)[Number(v)], st = M.inst[P.iid]; if (!m || !st) return;
+    mDo(() => { (st.cm = st.cm || []).push({from: m.from, nome: m.nome, desc: m.desc}); }, mName(P.iid) + ' copia la mossa ' + (m.nome || '') + ' di ' + m.from);
+    (P.done = P.done || []).push(m.from + '|' + m.nome); toast('Mossa copiata: ' + (m.nome || m.from));
+  },
+  cmDel(t, v) { const P = S.mPop, st = M.inst[P.iid]; if (!st || !st.cm) return; const m = st.cm[Number(v)]; mDo(() => { st.cm.splice(Number(v), 1); if (!st.cm.length) delete st.cm; }, mName(P.iid) + ' non ha più la mossa ' + ((m && m.nome) || '')); },
   rcCard(t, v) { const c = ((S.mPop || {}).cards || [])[Number(v)]; if (!c) return; $('#zoom-in').innerHTML = art(xCard(c)); $('#zoom').classList.add('open'); },
   popLink(t) {
     const P = S.mPop, dd = Number(t.dataset.d) || 1; if (!P) return;
@@ -4964,8 +5020,8 @@ const ACT = {
   mToPotere(t, v) {
     const fromHand = mZoneOf(v) === 'mano', c = mCard(v);
     if (fromHand) {
-      if (M.powerTurn === M.turn) { toast('Puoi estrarre potere una sola volta per turno'); return; }
-      if (!c.estrazione && !(t && t.dataset && t.dataset.k === 'force')) { mPopOpen({type: 'estr', iid: v}); return; }
+      const kk = t && t.dataset ? t.dataset.k || '' : '', again = M.powerTurn === M.turn && !['again', 'force2'].includes(kk), noEx = !c.estrazione && !['force', 'force2'].includes(kk);
+      if (again || noEx) { mPopOpen({type: 'estr', iid: v, again: M.powerTurn === M.turn, noEx: !c.estrazione}); return; }
     }
     S.mPop = null; S.mSel = null; mDo(() => { mMove(v, 'potere'); if (fromHand) { M.powerTurn = M.turn; M.inst[v].ex = true; M.inst[v].fresh = true; } }, (fromHand ? 'Estratto potere: ' : 'Messa nel potere: ') + mName(v) + (fromHand ? ' (usabile dal prossimo turno)' : '')); ACT.mcClose();
     if (fromHand) toast('Potere estratto: potrai usarlo dall’inizio del tuo prossimo turno');
@@ -5129,6 +5185,7 @@ document.addEventListener('input', e => {
   else if (t.id === 'pr-q') { PR.q = t.value; $('#pr-list').innerHTML = prListHtml(); }
   else if (t.dataset && t.dataset.range) { S.filters.range[t.dataset.range][Number(t.dataset.i)] = t.value; updateCount(); }
   else if (t.id === 'pkq') { pickerQ = t.value; renderPickerList(); }
+  else if (t.id === 'cm-q' && S.mPop && S.mPop.type === 'copy') { S.mPop.q = t.value; const el = $('#cm-list'); if (el) { el.innerHTML = cmList(copyCands(S.mPop.q, S.mPop.iid), S.mPop); decorateZoom(); } }
   else if (t.id === 'mp-q' && S.mPop && S.mPop.type === 'search') { S.mPop.q = t.value; const el = $('#mp-sl'); if (el) el.innerHTML = mSearchList(); }
   else if (t.dataset && t.dataset.gname != null && G && G.players[Number(t.dataset.gname)]) { G.players[Number(t.dataset.gname)].nome = t.value; saveGame(); }
 });
