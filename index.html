@@ -1652,6 +1652,19 @@ button.cm-stk:hover{transform:scale(1.06)}
 .stk-it .cm-stk[aria-pressed=true]::after{content:'✓';position:absolute;top:4px;left:6px;font:900 14px/1 var(--font-display);color:#fff;text-shadow:0 1px 2px #000}
 .stk-it .cm-ui img{max-width:86px;max-height:86px}
 .stk-del{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:13px;cursor:pointer}
+
+/* v54: ordine di gioco */
+.ord-l{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ord-l li{display:flex;align-items:center;gap:10px;padding:8px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.ord-l li.me{border-color:rgba(226,59,46,.6)}
+.ord-n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red,#e23b2e);color:#fff;font:900 15px/28px var(--font-display);text-align:center}
+.ord-l b{flex:1;min-width:0;font:800 15px/1.1 var(--font-display);text-transform:uppercase;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-cur{font-size:12px;font-weight:700;color:#7dffa0}
+.ord-a{display:flex;gap:4px;align-items:center}
+.ord-a .ib{width:34px;height:34px;font-size:13px}
+.ord-a .ib:disabled{opacity:.3}
+.ord-now{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:15px;cursor:pointer}
+.ord-now input{width:20px;height:20px;accent-color:var(--red,#e23b2e)}
 </style>
 
 <header class="top">
@@ -2056,7 +2069,7 @@ async function seedFromSite(auto) {
   }
   const name = names.join(' + ');
   if (!data || typeof data !== 'object' || !(data.cards || data.decks || data.rules || data.rulesAreas)) { if (!auto) toast('Sul sito non c’è un file dei dati'); return; }
-  S.imp = {data, pdf, name, mode: {cards: 'add', decks: 'add', icons: 'add', rules: 'add', pdf: pdf ? 'add' : 'skip', prefs: 'skip'}};
+  S.imp = {data, pdf, name, mode: {cards: 'add', decks: 'add', icons: 'add', rules: 'add', pdf: pdf ? 'add' : 'skip', prefs: 'skip', stk: 'add'}};
   if (auto) { toast('Carico le carte…'); await importRun(); } else renderAll();
 }
 function netBoot() {
@@ -2826,7 +2839,7 @@ async function megaGet() {
       } catch (e) {}
     }
     if (!data) { toast('I file scaricati non contengono dati dell’app'); return; }
-    S.imp = {data, pdf, name: names.join(' + '), mode: {cards: 'update', decks: 'add', icons: 'add', rules: 'add', pdf: pdf ? 'add' : 'skip', prefs: 'skip'}};
+    S.imp = {data, pdf, name: names.join(' + '), mode: {cards: 'update', decks: 'add', icons: 'add', rules: 'add', pdf: pdf ? 'add' : 'skip', prefs: 'skip', stk: 'add'}};
     renderAll(); toast(names.length + (names.length === 1 ? ' file scaricato' : ' file scaricati') + ': controlla qui sotto e premi Importa');
     setTimeout(() => { const el = document.querySelector('.imp-panel, .imp'); if (el && el.scrollIntoView) el.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 100);
   } finally { MEGA_BUSY = false; }
@@ -2838,7 +2851,7 @@ async function exportAll() {
     await Promise.all(withImg.slice(i, i + 8).map(async c => { try { const r = await fetch(assetUrl(c.img)); if (r.ok) files[c.id] = await blobToUrl(await r.blob()); } catch (e) {} }));
   }
   const rp = S.rulesPdf, hasPdf = pdfParts(rp).length > 0;
-  const head = {app: 'marvel-battleworld', version: 4, exportedAt: new Date().toISOString(), decks: Object.values(S.decks), rules: S.rules, rulesAreas: rulesAreas(), affAb: S.affAb || {}, rulesPdfName: hasPdf ? (rp.name || 'regolamento.pdf') : '', icons: Object.values(ICONS), prefs: S.prefs};
+  const head = {app: 'marvel-battleworld', version: 4, exportedAt: new Date().toISOString(), decks: Object.values(S.decks), rules: S.rules, rulesAreas: rulesAreas(), affAb: S.affAb || {}, rulesPdfName: hasPdf ? (rp.name || 'regolamento.pdf') : '', icons: Object.values(ICONS), prefs: S.prefs, stickers: {off: STK.off, mine: STK.mine}};
   const parts = [JSON.stringify(head).slice(0, -1), ',"cards":[']; cards.forEach((c, i) => { parts.push((i ? ',' : '') + JSON.stringify(files[c.id] ? Object.assign({}, c, {imgFile: files[c.id]}) : c)); }); parts.push(']}');
   const day = new Date().toLocaleDateString('sv-SE');
   let blob = new Blob(parts, {type: 'application/json'}), filename = 'Marvelbattleworld_dati00.json', pdfMiss = false;
@@ -2997,6 +3010,8 @@ function impPanel() {
   if (il.length) rows.push(row('icons', 'Icone', il.length + ' nel file, ' + il.filter(i => icoGet(i.kind, i.name)).length + ' già presenti', STD));
   if (hasRules) rows.push(row('rules', 'Regolamento (aree e FAQ)', S.rulesAreas || S.rules.trim() ? 'Hai già modificato il tuo' : 'Il tuo è quello iniziale', [['skip', 'Non importare'], ['add', 'Solo se il tuo non è stato modificato'], ['replace', 'Sostituisci quello attuale']]));
   if (m.pdf) rows.push(row('pdf', 'PDF del regolamento', esc(m.pdf.name) + (pdfParts(S.rulesPdf).length ? ' · ne hai già uno' : ''), [['skip', 'Non importare'], ['add', 'Solo se non ne hai già uno'], ['replace', 'Sostituisci quello attuale']]));
+  const sl = d.stickers && Array.isArray(d.stickers.mine) ? d.stickers.mine.filter(x => x && x.id && okImg(x.img)) : [];
+  if (d.stickers && (sl.length || Array.isArray(d.stickers.off))) rows.push(row('stk', 'Sticker della chat', (sl.length ? sl.length + ' caricati nel file, ' + sl.filter(x => STK.mine.some(y => y.id === x.id)).length + ' già presenti' : 'Nessuno sticker caricato nel file') + ' · più quali mostrare nella chat', [['skip', 'Non importare'], ['add', 'Aggiungi solo i nuovi'], ['update', 'Aggiungi, aggiorna e usa le scelte del file'], ['replace', 'Sostituisci tutto (cancella gli attuali)']]));
   if (hasPrefs) rows.push(row('prefs', 'Impostazioni', 'Dimensione delle schede', [['skip', 'Non importare'], ['replace', 'Applica quelle del file']]));
   const warn = Object.values(m.mode).includes('replace');
   return `<div class="note form" style="margin-top:8px"><div><b>File: ${esc(m.name)}</b></div>${rows.join('') || '<span>Nel file non ho trovato dati da importare.</span>'}${warn ? '<div style="color:var(--red-text)">⚠ “Sostituisci” elimina le voci attuali che non sono nel file.</div>' : ''}<div class="btns">${rows.length ? btn('Importa', 'importRun') : ''}${btn('Annulla', 'importCancel', {cls: 'alt'})}</div></div>`;
@@ -3037,6 +3052,16 @@ async function importRun() {
       }
     }
     if (m.pdf && md.pdf && md.pdf !== 'skip' && (md.pdf === 'replace' || !pdfParts(S.rulesPdf).length)) await uploadRulesPdf(m.pdf);
+    if (md.stk && md.stk !== 'skip' && d.stickers && typeof d.stickers === 'object') {
+      const inc = (Array.isArray(d.stickers.mine) ? d.stickers.mine : []).filter(x => x && x.id && okImg(x.img)).map(x => ({id: String(x.id).slice(0, 40), l: String(x.l || 'Sticker').slice(0, 24), img: x.img}));
+      const off = (Array.isArray(d.stickers.off) ? d.stickers.off : []).map(String), old = JSON.stringify(STK);
+      if (md.stk === 'replace') STK = {off: off.slice(), mine: inc};
+      else {
+        inc.forEach(x => { const k = STK.mine.findIndex(y => y.id === x.id); if (k < 0) { STK.mine.push(x); if (off.includes(x.id)) STK.off.push(x.id); } else if (md.stk === 'update') STK.mine[k] = x; });
+        if (md.stk === 'update') { const ids = stkAll().map(x => x.id); STK.off = off.filter(x => ids.includes(x)); }
+      }
+      if (!stkSave()) { STK = JSON.parse(old); toast('Sticker non importati: spazio pieno'); }
+    }
     if (md.prefs === 'replace' && d.prefs && d.prefs.grid) { S.prefs.grid = d.prefs.grid; lsSet('bw:prefs', S.prefs); }
     renderAll(); toast('Importazione completata');
   } catch (e) { renderAll(); toast('Importazione non riuscita'); }
@@ -3683,6 +3708,7 @@ async function netStart(role, code) {
       if (d.t === 'state' && d.pid) { conn.pid = d.pid; NET.players[d.pid] = {name: String(d.name || 'Giocatore').slice(0, 24), s: d.s || {}, at: Date.now()}; if (!NET.order.includes(d.pid)) NET.order.push(d.pid); netFixTurn(); netBroadcast(); if (S.view === 'partita') renderAll(); }
       else if (d.t === 'spect' && d.pid) { conn.pid = ''; conn.spect = String(d.name || 'Spettatore').slice(0, 24); netBroadcast(); if (S.view === 'partita') renderAll(); }
       else if (d.t === 'endturn' && d.pid) netNextTurn(d.pid);
+      else if (d.t === 'order' && conn.pid) netSetOrder(d.order, d.cur ? String(d.cur) : '');
       else if (d.to) netRoute(d);
     });
     conn.on('close', () => { delete NET.conns[conn.peer]; if (conn.pid) { delete NET.players[conn.pid]; NET.order = NET.order.filter(x => x !== conn.pid); } netFixTurn(); netBroadcast(); if (S.view === 'partita') renderAll(); });
@@ -3707,6 +3733,7 @@ function netConnect() {
   conn.on('close', () => { if (NET.host !== conn) return; NET.host = null; NET.players = {}; netStatus('', 'Il telefono che ha creato la partita si è scollegato. Riprovo…'); setTimeout(() => { if (NET.role === 'guest' && NET.peer && !NET.host) netConnect(); }, 4000); });
 }
 /* ---------- turni e duelli nella partita condivisa ---------- */
+function ordNow() { const c = $('#ord-now'); if (c && S.mPop && S.mPop.type === 'ord') S.mPop.now = c.checked; }
 const netLive = () => !!(NET.role && NET.status === 'online' && netOpps().length);
 const netLocked = () => netLive() && NET.cur && NET.cur !== NET.pid;
 const netCurName = () => { const p = NET.players[NET.cur]; return p ? p.name : 'un altro giocatore'; };
@@ -3720,6 +3747,15 @@ function netFixTurn() {
   NET.order = NET.order.filter(x => (x === NET.pid && !NET.spect) || NET.players[x]);
   Object.keys(NET.players).forEach(x => { if (!NET.order.includes(x) && !(x === NET.pid && NET.spect)) NET.order.push(x); });
   if (!NET.order.includes(NET.cur)) { const prev = NET.cur; NET.cur = NET.order[0] || (NET.spect ? '' : NET.pid); if (NET.cur === NET.pid && prev !== NET.pid) netMyTurn(); }
+}
+/* ---------- ordine di gioco: chi è il primo e in che ordine si gioca ---------- */
+const ordIds = () => { const ok = x => (x === NET.pid && !NET.spect) || (NET.players[x] && x !== NET.pid); const o = NET.order.filter(ok); [NET.pid, ...Object.keys(NET.players)].forEach(x => { if (ok(x) && !o.includes(x)) o.push(x); }); return o; };
+const ordName = pid => pid === NET.pid ? netName() + ' (tu)' : ((NET.players[pid] || {}).name || 'Giocatore');
+function netSetOrder(order, cur) {
+  if (NET.role !== 'host' || !Array.isArray(order)) return;
+  const all = ordIds(), o = order.map(String).filter((x, k, a) => all.includes(x) && a.indexOf(x) === k); all.forEach(x => { if (!o.includes(x)) o.push(x); });
+  NET.order = o; const prev = NET.cur; if (cur && o.includes(cur)) NET.cur = cur;
+  netBroadcast(); if (NET.cur === NET.pid && prev !== NET.pid) netMyTurn(); if (S.view === 'partita') renderAll();
 }
 function netNextTurn(pid) {
   if (NET.role !== 'host' || pid !== NET.cur) return;
@@ -4348,6 +4384,14 @@ function mPopHtml() {
   if (P.type === 'socc') return wrap('Sei attaccato!', `<p><b>${esc(P.who)}</b> attacca ${P.tgt ? esc(P.tgt) : 'te'} con <b>${esc(P.card)}</b> (forza ${P.n}).</p><p class="mxp-hint">Puoi pagare il costo di un Soccorritore e giocarlo subito esaurito: il duello si farà contro di lui.</p>
     <div class="mxp-cards">${P.opts.filter(i => M.zones.mano.includes(i)).map(i => `<div class="mxp-c"><div class="mxp-cb">${art(mCard(i), true)}</div><span>${esc(mName(i))}</span>${btn('Gioca (' + mCost(i) + ')', 'soccGo', {cls: 'sm', v: i})}</div>`).join('')}</div><div class="btns">${btn('Non giocare nessun Soccorritore', 'soccNo', {cls: 'alt'})}</div>`, 'wide');
   if (P.type === 'prot') { const i = P.iid; if (!M.inst[i]) return ''; return wrap('Protettore', `<div class="mxp-cede"><div class="mxp-ca">${art(mCard(i), true)}</div><div><p><b>${esc(mName(i))}</b> è un Protettore: può entrare in gioco subito esaurito (e proteggere gli altri da ora) oppure essere evocato normalmente.</p><div class="btns">${btn('Entra in gioco esaurito', 'mPlayPay', {v: i, k: 'ex'})}${btn('Evoca normalmente', 'mPlayPay', {cls: 'alt', v: i, k: 'evo'})}</div></div></div>`); }
+  if (P.type === 'ord') {
+    const o = P.ord, first = o[0];
+    return wrap('Ordine di gioco', `<p class="mxp-hint" style="margin-top:0">Il primo della lista gioca per primo, poi si continua verso il basso e si ricomincia dall’alto. Usa le frecce per spostare i giocatori o <b>1°</b> per mettere qualcuno in cima.</p>
+      <ol class="ord-l">${o.map((pid, k) => `<li class="${pid === NET.pid ? 'me' : ''}"><span class="ord-n">${k + 1}</span><b>${esc(ordName(pid))}</b>${NET.cur === pid ? '<span class="ord-cur">sta giocando</span>' : ''}<span class="ord-a"><button class="ib sm" data-act="ordMv" data-v="${k}" data-d="-1" aria-label="Sposta su ${esc(ordName(pid))}"${k ? '' : ' disabled'}>▲</button><button class="ib sm" data-act="ordMv" data-v="${k}" data-d="1" aria-label="Sposta giù ${esc(ordName(pid))}"${k < o.length - 1 ? '' : ' disabled'}>▼</button><button class="chip" data-act="ordFirst" data-v="${k}" aria-pressed="${k === 0}">1°</button></span></li>`).join('')}</ol>
+      <div class="btns">${btn('⇅ Inverti l’ordine', 'ordRev', {cls: 'alt sm'})}${btn('🎲 Ordine a caso', 'ordRnd', {cls: 'alt sm'})}${btn('Ripristina', 'ordReset', {cls: 'alt sm'})}</div>
+      <label class="ord-now"><input type="checkbox" id="ord-now"${P.now ? ' checked' : ''}> Dai subito il turno a <b>${esc(ordName(first))}</b>${NET.cur === first ? ' (sta già giocando)' : ''}</label>
+      <div class="btns">${btn('Salva l’ordine', 'ordSave', {cls: 'sm'})}${btn('Annulla', 'mPopClose', {cls: 'alt sm'})}</div>`);
+  }
   if (P.type === 'hlim') return wrap('Limite di mano', `<div class="mxp-l">${row('Numero massimo di carte in mano a fine turno <span class="muted">(0 = nessun limite)</span>', mStep('mp-hl', M.hlim || 7, 0, 30), btn('Salva', 'hlimSet', {cls: 'sm'}))}</div><p class="mxp-hint">${M.hlim ? 'Ora il limite è ' + M.hlim + ' carte.' : 'Ora non c’è nessun limite.'} A fine turno, se hai più carte, ti chiedo quali scartare.</p>`);
   if (P.type === 'hlimd') { const n = z.mano.length - M.hlim; return wrap('Limite di mano: ' + M.hlim, `<p>${n > 0 ? `Hai <b>${z.mano.length}</b> carte in mano: scegline <b>${n}</b> da scartare (tocca la carta).` : 'Ora rispetti il limite di mano.'}</p><div class="mxp-cards">${z.mano.map(i => `<div class="mxp-c${P.sel === i ? ' on' : ''}"><button class="mxp-cb" data-act="hlimDisc" data-v="${i}" aria-label="Scegli ${esc(mName(i))}">${art(mCard(i), true)}</button><span>${esc(mName(i))}</span></div>`).join('')}</div>${P.sel && z.mano.includes(P.sel) ? `<div class="srch-bar mid"><b>Scartare ${esc(mName(P.sel))}?</b><span class="srch-a">${btn('Sì, scarta', 'hlimYes', {cls: 'danger sm'})}${btn('No', 'hlimNo', {cls: 'alt sm'})}</span></div>` : ''}<div class="btns">${n > 0 ? '' : btn('Termina il turno', 'mEndTurn')}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div>`, 'wide'); }
   if (P.type === 'objfree') { const i = P.iid; if (!M.inst[i]) return ''; return wrap('Gioca l’oggetto', `<div class="mxp-cede"><div class="mxp-ca">${art(mCard(i), true)}</div><div><p><b>${esc(mName(i))}</b> è un oggetto: di solito si assegna a un personaggio trascinandolo sopra di lui.</p><p class="muted">Vuoi giocarlo in campo senza assegnarlo a nessuno? Potrai collegarlo a un personaggio anche dopo, trascinandolo sopra di lui.</p><div class="btns">${btn('Gioca senza personaggio', 'mPlayPay', {cls: 'danger', v: i, k: 'free'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div></div></div>`); }
@@ -4578,6 +4622,7 @@ function vMatch() {
           ${fsOn ? `<button role="menuitem" data-act="mFull">${document.fullscreenElement ? 'Esci da schermo intero' : 'Schermo intero'}</button>` : ''}
           <button role="menuitem" data-act="netOpen">Partita condivisa${NET.role ? ' · ' + esc(NET.code) : ''}</button>
           ${!M.began ? `<button role="menuitem" data-act="mMull">Mulligan: rimescola e ripesca ${M.hand || 7} carte</button>` : ''}
+          ${netLive() && !NET.spect ? '<button role="menuitem" data-act="ordOpen">Ordine di gioco</button>' : ''}
           <button role="menuitem" data-act="hlimOpen">Limite di mano${M.hlim ? ': ' + M.hlim : ''}</button>
           <button role="menuitem" data-act="mReady">Riattiva tutte le carte</button>
           <button role="menuitem" data-act="mExit">Esci e salva la partita</button>
@@ -5122,6 +5167,19 @@ const ACT = {
   },
   cmDel(t, v) { const P = S.mPop, st = M.inst[P.iid]; if (!st || !st.cm) return; const m = st.cm[Number(v)]; mDo(() => { st.cm.splice(Number(v), 1); if (!st.cm.length) delete st.cm; }, mName(P.iid) + ' non ha più la mossa ' + ((m && m.nome) || '')); },
   hlimOpen() { S.mDD = false; mPopOpen({type: 'hlim'}); },
+  ordOpen() { S.mDD = false; if (!netLive()) { toast('L’ordine di gioco serve nelle partite condivise'); return; } mPopOpen({type: 'ord', ord: ordIds(), now: (M.turn || 1) <= 1}); },
+  ordMv(t, v) { const P = S.mPop, k = Number(v), j = k + (Number(t.dataset.d) || 0); if (!P || !P.ord || j < 0 || j >= P.ord.length) return; [P.ord[k], P.ord[j]] = [P.ord[j], P.ord[k]]; ordNow(); renderAll(); },
+  ordFirst(t, v) { const P = S.mPop, k = Number(v); if (!P || !P.ord || !P.ord[k]) return; P.ord = P.ord.slice(k).concat(P.ord.slice(0, k)); ordNow(); renderAll(); },
+  ordRev() { const P = S.mPop; if (!P || !P.ord) return; P.ord.reverse(); ordNow(); renderAll(); },
+  ordRnd() { const P = S.mPop; if (!P || !P.ord) return; for (let i = P.ord.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [P.ord[i], P.ord[j]] = [P.ord[j], P.ord[i]]; } ordNow(); renderAll(); },
+  ordReset() { const P = S.mPop; if (!P) return; P.ord = ordIds(); ordNow(); renderAll(); },
+  ordSave() {
+    const P = S.mPop; if (!P || !P.ord || !netLive()) return; ordNow();
+    const o = P.ord.filter(x => ordIds().includes(x)), cur = P.now ? o[0] : '';
+    if (NET.role === 'host') netSetOrder(o, cur); else if (NET.host && NET.host.open) { try { NET.host.send({t: 'order', order: o, cur}); } catch (e) {} }
+    const txt = netName() + ' ha cambiato l’ordine di gioco: ' + o.map(x => x === NET.pid ? netName() : (NET.players[x] || {}).name || '?').join(' → ') + (cur ? ' · ora tocca a ' + (cur === NET.pid ? netName() : (NET.players[cur] || {}).name) : '');
+    S.mPop = null; mLog(txt.replace(netName() + ' ha', 'Hai')); mSave(); netOpps().forEach(([pid]) => netSend({t: 'alert', to: pid, msg: txt})); toast('Ordine di gioco salvato'); renderAll();
+  },
   hlimSet() { const n = Math.max(0, Math.min(30, mNum('mp-hl', 0))); S.mPop = null; mDo(() => { if (n) M.hlim = n; else delete M.hlim; }, n ? 'Limite di mano: ' + n + ' carte' : 'Nessun limite di mano'); toast(n ? 'Limite di mano: ' + n : 'Nessun limite di mano'); },
   hlimDisc(t, v) { if (!M.zones.mano.includes(v)) return; S.mPop.sel = S.mPop.sel === v ? '' : v; renderAll(); },
   hlimNo() { S.mPop.sel = ''; renderAll(); },
@@ -5442,7 +5500,7 @@ document.addEventListener('change', async e => {
       } else data = JSON.parse(await f.text());
     } catch (err) { toast('Il file non è valido'); return; }
     if (!data || typeof data !== 'object' || !(data.cards || data.decks || data.rules || data.icons || data.rulesAreas)) { toast('Questo file non contiene dati dell’app'); return; }
-    S.imp = {data, pdf, name: f.name, mode: {cards: 'add', decks: 'add', icons: 'add', rules: 'add', pdf: pdf ? 'add' : 'skip', prefs: 'skip'}}; renderAll();
+    S.imp = {data, pdf, name: f.name, mode: {cards: 'add', decks: 'add', icons: 'add', rules: 'add', pdf: pdf ? 'add' : 'skip', prefs: 'skip', stk: 'add'}}; renderAll();
   }
   else if (t.dataset && t.dataset.imp && S.imp) { S.imp.mode[t.dataset.imp] = t.value; renderAll(); }
   else if (t.dataset && t.dataset.iconcolor) { putIcon(t.dataset.kind, t.dataset.name, {color: t.value}); }
