@@ -1602,6 +1602,56 @@ body.mt-land .end-sts{margin-bottom:10px}
 .mt-dd{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;touch-action:none;-webkit-overflow-scrolling:touch}
 body.mt-rot .mt-dd{max-height:calc(100vw - 80px)}
 .dd-scn{margin:0 0 4px;font-size:11px;color:var(--muted)}
+
+/* v52: chat */
+.mx-chatb{position:relative}
+.chat-n{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font:800 11px/18px var(--font-display);text-align:center}
+.mxp-box.chat{display:flex;flex-direction:column}
+.chat-to{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.chat-to>span{font:800 12px/1 var(--font-display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.chat-l{min-height:140px;max-height:min(42vh,340px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1)}
+body.mt-rot .chat-l{max-height:34vw}
+.cm-m{align-self:flex-start;max-width:82%;padding:7px 10px;background:#24243c;border-radius:4px 12px 12px 12px}
+.cm-m.me{align-self:flex-end;background:#5a1d22;border-radius:12px 4px 12px 12px}
+.cm-h{display:flex;gap:8px;align-items:baseline;font-size:11px;margin-bottom:3px}
+.cm-h b{font:800 12px/1 var(--font-display);text-transform:uppercase;letter-spacing:.05em}
+.cm-h small{color:var(--muted)}
+.cm-p{color:#ffd43b;font-weight:700}
+.cm-t{font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.cm-t.big{font-size:34px;line-height:1.1}
+.chat-in{display:flex;gap:8px;margin-top:8px}
+.chat-in input{flex:1;min-width:0;height:42px;padding:0 12px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:16px}
+.chat-in .btn{margin:0}
+.chat-tabs{display:flex;gap:6px;margin:8px 0 6px}
+.chat-emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px}
+.chat-emo button{height:42px;font-size:24px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;cursor:pointer}
+.chat-emo button:hover{background:rgba(255,255,255,.16)}
+.chat-stks{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cm-stk{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:120px;height:96px;padding:6px;border:3px solid #111;color:#111;cursor:pointer;clip-path:polygon(50% 0,61% 12%,78% 4%,80% 20%,98% 22%,88% 38%,100% 52%,86% 62%,94% 80%,74% 80%,68% 98%,52% 86%,36% 100%,30% 82%,8% 86%,14% 66%,0 52%,12% 40%,2% 22%,22% 20%,24% 2%,40% 12%);background:#ffd43b}
+.chat-stks .cm-stk{width:100%}
+.cm-stk span{font-size:30px;line-height:1}
+.cm-stk b{font:900 14px/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;text-align:center;-webkit-text-stroke:.3px #000}
+.cm-stk.s-pow,.cm-stk.s-hulk{background:#ff6b3d}.cm-stk.s-boom{background:#e23b2e;color:#fff}.cm-stk.s-gg{background:#7dffa0}.cm-stk.s-wow{background:#74c0fc}
+.cm-stk.s-no,.cm-stk.s-ouch{background:#d0bfff}.cm-stk.s-rev{background:#ff8787}.cm-stk.s-luck{background:#8ce99a}.cm-stk.s-wait,.cm-stk.s-think{background:#e9ecef}.cm-stk.s-win{background:#ffd43b}
+.cm-m .cm-stk{cursor:default;margin:2px 0}
+
+/* v53: sticker senza sfondo + impostazioni sticker */
+.cm-stk{width:auto;height:auto;min-height:84px;padding:4px 6px;border:0;clip-path:none;background:none!important;color:#ffd43b}
+.cm-stk span{font-size:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
+.cm-stk b{font:900 16px/1 var(--font-display);-webkit-text-stroke:0;text-shadow:-2px -2px 0 #111,2px -2px 0 #111,-2px 2px 0 #111,2px 2px 0 #111,0 3px 0 #111}
+.cm-stk.s-pow,.cm-stk.s-hulk{color:#ff7b3d}.cm-stk.s-boom{color:#ff4b3e}.cm-stk.s-gg{color:#7dffa0}.cm-stk.s-wow{color:#74c0fc}.cm-stk.s-no,.cm-stk.s-ouch{color:#d0bfff}.cm-stk.s-rev{color:#ff8787}.cm-stk.s-luck{color:#8ce99a}.cm-stk.s-wait,.cm-stk.s-think{color:#f1f3f5}.cm-stk.s-win{color:#ffd43b}
+.cm-stk.cm-ui img{display:block;max-width:110px;max-height:110px;object-fit:contain}
+button.cm-stk{border-radius:10px;transition:transform .12s}
+button.cm-stk:hover{transform:scale(1.06)}
+.cm-m:has(>.cm-stk){background:none;padding:2px 4px}
+.stk-set{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.stk-it{position:relative}
+.stk-it .cm-stk{width:100%;min-height:104px;outline:2px solid transparent}
+.stk-it .cm-stk[aria-pressed=true]{outline-color:var(--red,#e23b2e)}
+.stk-it .cm-stk[aria-pressed=false]{opacity:.35;filter:grayscale(1)}
+.stk-it .cm-stk[aria-pressed=true]::after{content:'✓';position:absolute;top:4px;left:6px;font:900 14px/1 var(--font-display);color:#fff;text-shadow:0 1px 2px #000}
+.stk-it .cm-ui img{max-width:86px;max-height:86px}
+.stk-del{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:13px;cursor:pointer}
 </style>
 
 <header class="top">
@@ -2351,6 +2401,7 @@ function vSet() {
   <section class="set"><h2>Sfondo della partita</h2><p>Scegli lo sfondo del tavolo da gioco nella schermata Partita.</p><div class="mbg-g" role="group" aria-label="Sfondo della partita">${MBG.map(([k, l]) => `<button class="mbg-p" data-act="setMbg" data-v="${k}" aria-pressed="${(S.prefs.mbg || 'alto') === k}"><i class="mbg-i" aria-hidden="true"></i><span>${l}${(S.prefs.mbg || 'alto') === k ? ' ✓' : ''}</span></button>`).join('')}</div></section>
   <section class="set"><h2>Retro delle carte</h2><p>Il retro che si vede sulle carte coperte in partita (mazzo, potere, carte nascoste, carte degli avversari).</p><div class="bk-g" role="group" aria-label="Retro delle carte">${BACKS.map(([k, l]) => k === 'mio' && !BACK_MIO ? '' : `<button class="bk-p" data-act="setBack" data-v="${k}" aria-pressed="${(S.prefs.back || 'def') === k}"><i class="bk-i" aria-hidden="true"${k === 'mio' ? ` style="background-image:url('${BACK_MIO}')"` : ''}></i><span>${l}${(S.prefs.back || 'def') === k ? ' ✓' : ''}</span></button>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><label class="btn alt sm" style="cursor:pointer;position:relative;margin:0"><span>${BACK_MIO ? 'Cambia il tuo retro' : 'Carica un tuo retro'}</span><input id="back-file" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>${BACK_MIO ? btn('Togli il tuo retro', 'backDel', {cls: 'alt sm'}) : ''}</div></section>
+  ${stkSettings()}
   ${setApp()}
   <section class="set"><h2>Salvataggio</h2><p>${window.__BW_LOCAL ? 'Carte, mazzi, regolamento, immagini e PDF sono salvati su questo dispositivo e funzionano anche senza connessione. Ogni dispositivo ha i suoi dati: per portarli su un altro usa “Esporta tutto” e poi “Importa da file”.' : S.mode === 'db' ? 'Carte, mazzi e regolamento sono salvati con questa pagina e li ritrovi da qualsiasi dispositivo.' : 'Questa visualizzazione non può salvare con la pagina: i dati restano solo in questo browser.'}${S.mode === 'db' && !ASSETS && !window.__BW_LOCAL ? ' Le immagini caricate qui vengono ridotte e salvate dentro la carta.' : ''}</p></section>
   ${window.__BW_LOCAL ? `<section class="set"><h2>Dati dal sito</h2><p>Se sul sito è pubblicato il file dei dati (<b>Marvelbattleworld_dati00</b>, <b>Marvelbattleworld_dati01</b> e così via, in .json o .zip, creati con “Esporta tutto”, che vengono letti tutti insieme; vanno bene anche i vecchi <b>dati</b>, <b>dati2</b>…), puoi caricarlo qui per aggiornare carte, mazzi e regolamento. Prima di applicare scegli cosa aggiungere o sostituire.</p><div class="btns">${btn('Carica i dati dal sito', 'seedSite', {cls: 'alt'})}</div></section>` : ''}
@@ -2403,7 +2454,9 @@ const MBG = [['alto', 'Arena vista dall’alto'], ['citta', 'Arena in città'], 
 function decorateZoom() { $$('.mxp-box .art').forEach(a => { if (a.closest('.mxp-ca') || a.querySelector(':scope > .zbtn')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'zbtn'; b.dataset.act = 'artZoom'; b.setAttribute('aria-label', 'Ingrandisci la carta'); b.title = 'Ingrandisci'; b.textContent = '⤢'; a.appendChild(b); }); }
 function renderAll() {
   const box = document.querySelector('.mxp-box'), pk = S.mPop ? S.mPop.type + ':' + (S.mPop.iid || S.mPop.k || S.mPop.pid || '') : '', same = box && pk && box.dataset.pk === pk, top = same ? box.scrollTop : 0;
-  document.body.dataset.view = S.view; renderMenu(); renderView(); if ($('#sh-pick').classList.contains('open')) renderPickerList();
+  const ct = document.getElementById('chat-t'), cv = ct ? ct.value : null, cf = ct && document.activeElement === ct;
+  document.body.dataset.view = S.view; renderMenu(); renderView();
+  if (cv != null) { const n = document.getElementById('chat-t'); if (n) { n.value = cv; if (cf) n.focus(); } } if ($('#sh-pick').classList.contains('open')) renderPickerList();
   if (S.view === 'partita') decorateZoom();
   const nb = document.querySelector('.mxp-box'); if (nb && pk) { nb.dataset.pk = pk; if (same) { nb.classList.add('still'); nb.scrollTop = top; } }
 }
@@ -2427,7 +2480,7 @@ function toast(msg) {
 }
 /* gli avvisi restano a schermo finché non si tocca di nuovo lo schermo */
 document.addEventListener('pointerdown', () => { const now = Date.now(); $$('#toast > div').forEach(d => { if (now - Number(d.dataset.at || 0) > 250) d.remove(); }); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('#toast > div').forEach(d => d.remove()); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('#toast > div').forEach(d => d.remove()); if (e.key === 'Enter' && e.target && e.target.id === 'chat-t') { e.preventDefault(); ACT.chatGo(); } }, true);
 function resetFilters(set) { S.filters = newFilters(); S.limit = PAGE; if (set) set(S.filters); }
 
 /* ---------- ricerca e filtri ---------- */
@@ -3708,6 +3761,13 @@ function netHandle(d) {
   }
   if (d.t === 'atka') { netResolveAtk(d.qid, d.sk && d.card && d.card.k ? d.card : null); return; }
   if (d.t === 'hlim' && M) { const n = Math.max(0, Math.min(30, Number(d.n) || 0)); mForce(() => { if (n) M.hlim = n; else delete M.hlim; }, who + (n ? ' ti mette il limite di mano a ' + n + ' carte' : ' toglie il tuo limite di mano')); toast(who + (n ? ' ti mette il limite di mano: ' + n + ' carte' : ' toglie il tuo limite di mano')); return; }
+  if (d.t === 'chat') {
+    const m = {name: who, priv: !!d.priv, at: Date.now()}; if (okImg(d.img)) { m.img = d.img; m.stkName = String(d.stkName || 'Sticker').slice(0, 24); } else if (d.stk && chatStk(String(d.stk))) m.stk = String(d.stk); else m.text = String(d.text || '').slice(0, 300);
+    CHAT.list.push(m); if (CHAT.list.length > 200) CHAT.list.shift();
+    if (S.mPop && S.mPop.type === 'chat') { renderAll(); setTimeout(() => { const l = $('#chat-l'); if (l) l.scrollTop = l.scrollHeight; }, 0); }
+    else { CHAT.unread++; toast('💬 ' + who + (d.priv ? ' (privato)' : '') + ': ' + (m.img ? '🖼️ ' + m.stkName : m.stk ? chatStk(m.stk)[2] + ' ' + chatStk(m.stk)[1] : m.text)); if (S.view === 'partita') renderAll(); }
+    return;
+  }
   if (d.t === 'nack') { toast(String(d.msg || 'Azione rifiutata')); return; }
   if (d.t === 'alert') { toast(String(d.msg || '').slice(0, 200)); if (M) { const f0 = MFORCE; MFORCE = true; mLog(String(d.msg || '').slice(0, 200)); MFORCE = f0; mSave(); } return; }
   if (d.t === 'mod' && M) {
@@ -4264,6 +4324,7 @@ function mPopHtml() {
       <div class="srch-bar">${sel ? `<b>${esc(mName(sel))}</b><span class="srch-a">${[['mano', 'In mano'], ['campo', 'In campo'], ['potere', 'Nel potere'], ['top', 'In cima'], ['bottom', 'In fondo'], ['scarti', 'Scarta']].map(([v, l]) => btn(l, 'mSearchTake', {cls: (v === 'mano' ? '' : 'alt') + ' sm', v: sel, k: v})).join('')}</span>` : '<span class="muted">Nessuna carta scelta</span>'}</div>`, 'wide');
   }
   if (P.type === 'duel') return mDuelHtml(P, wrap, row);
+  if (P.type === 'chat') return chatHtml(P, wrap);
   if (P.type === 'copy') {
     if (!M.inst[P.iid]) return '';
     const l = copyCands(P.q, P.iid);
@@ -4403,6 +4464,43 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerup', () => { if (DDS && DDS.moved) { DDS.d.dataset.drag = Date.now(); } DDS = null; }, true);
 document.addEventListener('pointercancel', () => { DDS = null; }, true);
 document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('.mt-dd'); if (d && Date.now() - Number(d.dataset.drag || 0) < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+/* ---------- chat tra i giocatori ---------- */
+var CHAT = {list: [], unread: 0, to: 'all'};
+const CHAT_EMOJI = ['😀', '😂', '😎', '😮', '😢', '😡', '🤔', '👍', '👎', '👏', '🙏', '🔥', '💥', '⚡', '🛡️', '⚔️', '💀', '🏆', '❤️', '🎲', '🃏', '😈', '🤝', '🥳'];
+const CHAT_STK = [['pow', 'POW!', '💥'], ['boom', 'BOOM!', '💣'], ['gg', 'Ben giocato!', '🤝'], ['wow', 'WOW!', '🤩'], ['no', 'NOOO!', '😱'], ['rev', 'Rivincita!', '😤'], ['luck', 'Che fortuna!', '🍀'], ['wait', 'Aspetta…', '⏳'], ['hulk', 'SMASH!', '👊'], ['think', 'Ci penso…', '🤔'], ['win', 'Vittoria!', '🏆'], ['ouch', 'AHIA!', '🤕']];
+const chatStk = id => CHAT_STK.find(x => x[0] === id);
+let STK = (o => ({off: Array.isArray(o.off) ? o.off : [], mine: Array.isArray(o.mine) ? o.mine.filter(x => x && x.id && /^data:image\//.test(x.img || '')) : []}))(lsGet('bw:stk', {}) || {});
+const stkSave = () => { try { localStorage.setItem('bw:stk', JSON.stringify(STK)); return true; } catch (e) { return false; } };
+const stkAll = () => CHAT_STK.map(([id, l, e]) => ({id, l, e})).concat(STK.mine.map(x => ({id: x.id, l: x.l || 'Sticker', img: x.img})));
+const stkOn = () => stkAll().filter(x => !STK.off.includes(x.id));
+const okImg = d => typeof d === 'string' && d.length < 400000 && /^data:image\/(png|webp|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(d);
+function stkHtml(x, tag, attrs) {
+  return x.img ? `<${tag} class="cm-stk cm-ui"${attrs || ''}><img src="${x.img}" alt="${esc(x.l)}"></${tag}>` : `<${tag} class="cm-stk s-${x.id}"${attrs || ''}><span>${x.e}</span><b>${esc(x.l)}</b></${tag}>`;
+}
+function stkSettings() {
+  return `<section class="set"><h2>Sticker della chat</h2><p>Tocca uno sticker per mostrarlo o nasconderlo nella chat della partita. Puoi caricare anche immagini tue: le immagini PNG trasparenti restano senza sfondo.</p>
+    <div class="stk-set">${stkAll().map(x => `<div class="stk-it">${stkHtml(x, 'button', ` data-act="stkTog" data-v="${esc(x.id)}" aria-pressed="${!STK.off.includes(x.id)}" aria-label="${esc(x.l)}: ${STK.off.includes(x.id) ? 'nascosto' : 'visibile'} nella chat"`)}${x.img ? `<button class="stk-del" data-act="stkDel" data-v="${esc(x.id)}" aria-label="Elimina lo sticker ${esc(x.l)}">✕</button>` : ''}</div>`).join('')}</div>
+    <div class="btns" style="margin-top:10px"><label class="btn alt sm" style="cursor:pointer;position:relative;margin:0"><span>Carica sticker</span><input id="stk-file" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label></div></section>`;
+}
+function chatSend(msg) {
+  if (!netLive()) { toast('La chat funziona nelle partite condivise'); return false; }
+  const opps = netOpps().map(x => x[0]), to = CHAT.to !== 'all' && opps.includes(CHAT.to) ? CHAT.to : 'all';
+  (to === 'all' ? opps : [to]).forEach(pid => netSend(Object.assign({t: 'chat', to: pid, priv: to !== 'all'}, msg)));
+  CHAT.list.push(Object.assign({me: true, name: netName(), toName: to === 'all' ? 'tutti' : (NET.players[to] || {}).name, priv: to !== 'all', at: Date.now()}, msg));
+  if (CHAT.list.length > 200) CHAT.list.shift();
+  renderAll(); setTimeout(() => { const l = $('#chat-l'); if (l) l.scrollTop = l.scrollHeight; }, 0); return true;
+}
+function chatHtml(P, wrap) {
+  const opps = netOpps(), tm = d => new Date(d).toLocaleTimeString('it', {hour: '2-digit', minute: '2-digit'});
+  const msgs = CHAT.list.map(m => `<div class="cm-m${m.me ? ' me' : ''}"><div class="cm-h"><b>${esc(m.me ? 'Tu' : m.name)}</b>${m.priv ? `<span class="cm-p">${m.me ? 'privato a ' + esc(m.toName || '') : 'solo per te'}</span>` : ''}<small>${tm(m.at)}</small></div>${m.img ? stkHtml({img: m.img, l: m.stkName || 'Sticker'}, 'div') : m.stk ? (s2 => s2 ? stkHtml({id: s2[0], l: s2[1], e: s2[2]}, 'div') : '')(chatStk(m.stk)) : `<div class="cm-t${/^\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*$/u.test(m.text || '') ? ' big' : ''}">${esc(m.text || '')}</div>`}</div>`).join('') || '<p class="muted" style="text-align:center;margin:24px 0">Nessun messaggio. Scrivi qualcosa o manda uno sticker!</p>';
+  if (!netLive()) return wrap('Chat', '<p class="muted">La chat funziona nelle partite condivise: collegati con gli altri giocatori da menu ≡ → Partita condivisa.</p>');
+  return wrap('Chat', `<div class="chat-to"><span>A:</span>${[['all', 'Tutti'], ...opps.map(([pid, pl]) => [pid, pl.name])].map(([v, l]) => `<button class="chip" data-act="chatTo" data-v="${esc(v)}" aria-pressed="${CHAT.to === v}">${esc(l)}</button>`).join('')}</div>
+    <div class="chat-l" id="chat-l">${msgs}</div>
+    <div class="chat-in"><input id="chat-t" maxlength="300" placeholder="Scrivi un messaggio…" autocomplete="off" aria-label="Messaggio"><button class="btn sm" data-act="chatGo">Invia</button></div>
+    <div class="chat-tabs">${['emoji', 'sticker'].map(k => `<button class="chip" data-act="chatTab" data-v="${k}" aria-pressed="${(P.tab || 'emoji') === k}">${k === 'emoji' ? 'Emoji' : 'Sticker'}</button>`).join('')}</div>
+    ${(P.tab || 'emoji') === 'emoji' ? `<div class="chat-emo">${CHAT_EMOJI.map(e => `<button data-act="chatEmo" data-v="${e}" aria-label="Manda ${e}">${e}</button>`).join('')}</div>`
+      : `<div class="chat-stks">${stkOn().map(x => stkHtml(x, 'button', ` data-act="chatStk" data-v="${esc(x.id)}" aria-label="Manda lo sticker ${esc(x.l)}"`)).join('') || '<p class="muted">Nessuno sticker attivo: sceglili in Impostazioni → Sticker della chat.</p>'}</div>`}`, 'wide chat');
+}
 function ddScore() {
   const rows = [{n: netName() + ' (tu)', v: M.vita, v0: M.vita0 || (GAME_RULES[M.players] || GAME_RULES[2])[0], hl: M.hlim || 0, g: M.gloria, t: M.target, h: M.zones.mano.length, me: true, cur: netLive() && NET.cur === NET.pid}];
   if (netLive()) NET.order.concat(Object.keys(NET.players).filter(x => !NET.order.includes(x))).forEach(pid => { const p = NET.players[pid]; if (pid === NET.pid || !p || !p.s || !p.s.inGame) return; rows.push({n: p.name, v: p.s.vita, v0: p.s.vita0 || 0, hl: p.s.hlim || 0, g: p.s.gloria, t: p.s.target, h: p.s.mano, cur: NET.cur === pid, lost: p.s.lost}); });
@@ -4470,6 +4568,7 @@ function vMatch() {
       <div class="mx-tl">${mOrb('vita', 'Punti vita', M.vita, HEART, MINUS, PLUS)}${mOrb('gloria', 'Punti gloria', M.gloria, GLORY, MINUS, PLUS, M.target)}<button class="ib dice-btn mx-dice" data-act="mDice" aria-label="Tira un dado" title="Tira un dado"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-14 11 19)"><rect x="3" y="11" width="15" height="15" rx="3"/><circle cx="7.3" cy="15.3" r="1.4" fill="currentColor" stroke="none"/><circle cx="10.5" cy="18.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="13.7" cy="21.7" r="1.4" fill="currentColor" stroke="none"/></g><g transform="rotate(18 23 11)"><rect x="16" y="4" width="13" height="13" rx="2.6"/><circle cx="19.6" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="25.4" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="19.6" cy="13.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="25.4" cy="13.4" r="1.25" fill="currentColor" stroke="none"/></g><path d="M2 6.5c1.5-1 3-1.3 4.6-.8M4.5 3.5c1-.5 2-.6 3-.3" stroke-linecap="round" opacity=".6"/></svg></button></div>
       ${NET.role && netOpps().length ? `<div class="mx-opps">${netOpps().map(([pid, p]) => { const s2 = p.s || {}; return `<button class="mx-opp${(S.mOpp || (netOpps()[0] || [])[0]) === pid ? ' on' : ''}${NET.cur === pid ? ' turn' : ''}" data-hitp="${esc(pid)}" data-act="netSel" data-v="${esc(pid)}" aria-pressed="${(S.mOpp || (netOpps()[0] || [])[0]) === pid}" aria-label="${esc(p.name)}: mostra il suo campo"><b>${esc(p.name)}</b>${s2.inGame ? `<span class="mo-ics">${[['vi', IC_V, 'Vita', s2.vita], ['gl', symIco('G', IC_G), 'Gloria', s2.gloria], ['ha', IC_H, 'Carte in mano', s2.mano], ['pw', symIco('P', IC_P), 'Potere attivo / totale', (s2.pwA || 0) + '/' + (s2.pwT || 0)]].map(([c, ic, l, v]) => `<span class="oh-ic sm ${c}" title="${l}"><i>${ic}</i><b>${v}</b></span>`).join('')}</span>` : '<span><i>in attesa</i></span>'}</button>`; }).join('')}</div>` : '<div class="mx-peek" aria-hidden="true"></div>'}
       <div class="mx-tr">
+        <button class="ib mx-ib mx-chatb" data-act="chatOpen" aria-label="Chat${(CHAT || {}).unread ? ': ' + CHAT.unread + ' messaggi nuovi' : ''}" title="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></svg>${(CHAT || {}).unread ? `<span class="chat-n">${CHAT.unread > 9 ? '9+' : CHAT.unread}</span>` : ''}</button>
         <button class="ib mx-ib${hide ? ' on' : ''}" data-act="mHide" aria-pressed="${hide}" aria-label="${hide ? 'Mostra' : 'Nascondi'} la mano" title="${hide ? 'Mostra' : 'Nascondi'} la mano">${IC.hide}</button>
         <button class="ib mx-ib" data-act="mUndo" aria-label="Annulla l’ultima azione" title="Annulla l’ultima azione"${MH.length ? '' : ' disabled'}>${IC.back}</button>
         <div class="mt-turn" aria-label="Turno ${M.turn}"><span>Turno</span><b>${M.turn}</b></div>
@@ -5028,6 +5127,14 @@ const ACT = {
   hlimNo() { S.mPop.sel = ''; renderAll(); },
   hlimYes() { const v = S.mPop.sel; if (!v || !M.zones.mano.includes(v)) return; S.mPop.sel = ''; mDo(() => { mMove(v, 'scarti'); }, 'Scartata per il limite di mano: ' + mName(v)); },
   oppHlim(t, v) { const n = Math.max(0, Math.min(30, mNum('mp-ohl', 7))), p = NET.players[v]; if (!p) return; netSend({t: 'hlim', to: v, n}); const txt = (n ? 'Limite di mano ' + n : 'Nessun limite di mano') + ' per ' + p.name; mLog(txt); mSave(); toast(txt); if (netLocked()) netAlert(txt, v); },
+  chatOpen() { CHAT.unread = 0; mPopOpen({type: 'chat', tab: 'emoji'}); setTimeout(() => { const l = $('#chat-l'); if (l) l.scrollTop = l.scrollHeight; }, 0); },
+  chatTo(t, v) { CHAT.to = v; renderAll(); },
+  chatTab(t, v) { S.mPop.tab = v; renderAll(); },
+  chatGo() { const i = $('#chat-t'), x = (i && i.value || '').trim(); if (!x) return; if (chatSend({text: x.slice(0, 300)})) { const n = $('#chat-t'); if (n) { n.value = ''; n.focus(); } } },
+  chatEmo(t, v) { const i = $('#chat-t'); if (i && i.value.trim()) { i.value += v; i.focus(); return; } chatSend({text: v}); },
+  chatStk(t, v) { const x = stkAll().find(y => y.id === v); if (!x) return; if (x.img) chatSend({img: x.img, stkName: x.l}); else chatSend({stk: v}); },
+  stkTog(t, v) { STK.off = STK.off.includes(v) ? STK.off.filter(x => x !== v) : STK.off.concat(v); stkSave(); renderAll(); },
+  stkDel(t, v) { const x = STK.mine.find(y => y.id === v); if (!x || !confirm('Eliminare lo sticker “' + x.l + '”?')) return; STK.mine = STK.mine.filter(y => y.id !== v); STK.off = STK.off.filter(y => y !== v); stkSave(); renderAll(); toast('Sticker eliminato'); },
   rcCard(t, v) { const c = ((S.mPop || {}).cards || [])[Number(v)]; if (!c) return; $('#zoom-in').innerHTML = art(xCard(c)); $('#zoom').classList.add('open'); },
   popLink(t) {
     const P = S.mPop, dd = Number(t.dataset.d) || 1; if (!P) return;
@@ -5342,6 +5449,16 @@ document.addEventListener('change', async e => {
   else if (t.dataset && t.dataset.pr) { const ids = new Set(prIds()); if (t.checked) ids.add(t.dataset.pr); else ids.delete(t.dataset.pr); prSave([...ids]); const n = ids.size; $('#pr-count').textContent = n + (n === 1 ? ' carta selezionata' : ' carte selezionate'); $('#pr-note').value = prNote(); clearTimeout(PR.t); PR.t = setTimeout(prRefresh, 600); }
   else if ((t.id === 'pr-save' || t.id === 'pr-save-dir') && t.files && t.files.length) { const fs = [...t.files].filter(f => /^image\//.test(f.type) || /\.(webp|jpe?g|png|gif|avif)$/i.test(f.name)); t.value = ''; if (!fs.length) { toast('Nessuna immagine trovata'); return; } S.bulk = 'Carico ' + fs.length + ' immagini…'; prRefresh(); await bulkImages(fs); prRefresh(); }
   else if ((t.id === 'pr-files' || t.id === 'pr-dir') && t.files && t.files.length) { const fs = [...t.files].filter(f => /^image\//.test(f.type) || f.type === 'application/pdf' || /\.(webp|jpe?g|png|gif|avif|pdf)$/i.test(f.name)); t.value = ''; fs.forEach(f => { PR.files[prKey(f.name)] = f; }); const codes = new Set(allCards().map(c => prKey(c.code))); const nm = fs.filter(f => !codes.has(prKey(f.name))); toast(fs.length - nm.length + ' file abbinati' + (nm.length ? ', ' + nm.length + ' senza carta corrispondente' : '')); prRefresh(); }
+  else if (t.id === 'stk-file' && t.files && t.files.length) {
+    const fs = [...t.files].filter(f => /^image\//.test(f.type)); t.value = ''; let ok = 0;
+    for (const f of fs) {
+      const d = await new Promise(res => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const M2 = 200, sc = Math.min(1, M2 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * sc)); cv.height = Math.max(1, Math.round(im.height * sc)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); let r = cv.toDataURL('image/png'); if (r.length > 150000) { const w = cv.toDataURL('image/webp', .85); if (w.startsWith('data:image/webp') && w.length < r.length) r = w; } res(r); }; im.onerror = () => { URL.revokeObjectURL(u); res(''); }; im.src = u; });
+      if (!d || !okImg(d)) continue;
+      const it = {id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), l: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 24) || 'Sticker', img: d};
+      STK.mine.push(it); if (!stkSave()) { STK.mine.pop(); toast('Spazio pieno: elimina qualche sticker caricato'); break; } ok++;
+    }
+    renderAll(); if (ok) toast(ok === 1 ? 'Sticker caricato' : ok + ' sticker caricati'); else if (!fs.length) toast('Scegli delle immagini');
+  }
   else if (t.id === 'back-file' && t.files && t.files[0]) {
     const f = t.files[0]; t.value = ''; const u = URL.createObjectURL(f), im = new Image();
     im.onload = () => { const W = 400, H = 574, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), sc = Math.max(W / im.width, H / im.height); g.drawImage(im, (W - im.width * sc) / 2, (H - im.height * sc) / 2, im.width * sc, im.height * sc); URL.revokeObjectURL(u);
