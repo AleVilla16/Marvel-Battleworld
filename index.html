@@ -1578,6 +1578,8 @@ body.mt-land .end-ic{width:60px;height:60px}
 body.mt-land .end-sts{margin-bottom:10px}
 
 .end-box.still{animation:none}
+
+.srch-bar.mid{position:static;margin:10px 0}
 </style>
 
 <header class="top">
@@ -4264,7 +4266,7 @@ function mPopHtml() {
     <div class="mxp-cards">${P.opts.filter(i => M.zones.mano.includes(i)).map(i => `<div class="mxp-c"><div class="mxp-cb">${art(mCard(i), true)}</div><span>${esc(mName(i))}</span>${btn('Gioca (' + mCost(i) + ')', 'soccGo', {cls: 'sm', v: i})}</div>`).join('')}</div><div class="btns">${btn('Non giocare nessun Soccorritore', 'soccNo', {cls: 'alt'})}</div>`, 'wide');
   if (P.type === 'prot') { const i = P.iid; if (!M.inst[i]) return ''; return wrap('Protettore', `<div class="mxp-cede"><div class="mxp-ca">${art(mCard(i), true)}</div><div><p><b>${esc(mName(i))}</b> è un Protettore: può entrare in gioco subito esaurito (e proteggere gli altri da ora) oppure essere evocato normalmente.</p><div class="btns">${btn('Entra in gioco esaurito', 'mPlayPay', {v: i, k: 'ex'})}${btn('Evoca normalmente', 'mPlayPay', {cls: 'alt', v: i, k: 'evo'})}</div></div></div>`); }
   if (P.type === 'hlim') return wrap('Limite di mano', `<div class="mxp-l">${row('Numero massimo di carte in mano a fine turno <span class="muted">(0 = nessun limite)</span>', mStep('mp-hl', M.hlim || 7, 0, 30), btn('Salva', 'hlimSet', {cls: 'sm'}))}</div><p class="mxp-hint">${M.hlim ? 'Ora il limite è ' + M.hlim + ' carte.' : 'Ora non c’è nessun limite.'} A fine turno, se hai più carte, ti chiedo quali scartare.</p>`);
-  if (P.type === 'hlimd') { const n = z.mano.length - M.hlim; return wrap('Limite di mano: ' + M.hlim, `<p>${n > 0 ? `Hai <b>${z.mano.length}</b> carte in mano: scegline <b>${n}</b> da scartare (tocca la carta).` : 'Ora rispetti il limite di mano.'}</p><div class="mxp-cards">${z.mano.map(i => `<div class="mxp-c"><button class="mxp-cb" data-act="hlimDisc" data-v="${i}" aria-label="Scarta ${esc(mName(i))}">${art(mCard(i), true)}</button><span>${esc(mName(i))}</span></div>`).join('')}</div><div class="btns">${n > 0 ? '' : btn('Termina il turno', 'mEndTurn')}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div>`, 'wide'); }
+  if (P.type === 'hlimd') { const n = z.mano.length - M.hlim; return wrap('Limite di mano: ' + M.hlim, `<p>${n > 0 ? `Hai <b>${z.mano.length}</b> carte in mano: scegline <b>${n}</b> da scartare (tocca la carta).` : 'Ora rispetti il limite di mano.'}</p><div class="mxp-cards">${z.mano.map(i => `<div class="mxp-c${P.sel === i ? ' on' : ''}"><button class="mxp-cb" data-act="hlimDisc" data-v="${i}" aria-label="Scegli ${esc(mName(i))}">${art(mCard(i), true)}</button><span>${esc(mName(i))}</span></div>`).join('')}</div>${P.sel && z.mano.includes(P.sel) ? `<div class="srch-bar mid"><b>Scartare ${esc(mName(P.sel))}?</b><span class="srch-a">${btn('Sì, scarta', 'hlimYes', {cls: 'danger sm'})}${btn('No', 'hlimNo', {cls: 'alt sm'})}</span></div>` : ''}<div class="btns">${n > 0 ? '' : btn('Termina il turno', 'mEndTurn')}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div>`, 'wide'); }
   if (P.type === 'objfree') { const i = P.iid; if (!M.inst[i]) return ''; return wrap('Gioca l’oggetto', `<div class="mxp-cede"><div class="mxp-ca">${art(mCard(i), true)}</div><div><p><b>${esc(mName(i))}</b> è un oggetto: di solito si assegna a un personaggio trascinandolo sopra di lui.</p><p class="muted">Vuoi giocarlo in campo senza assegnarlo a nessuno? Potrai collegarlo a un personaggio anche dopo, trascinandolo sopra di lui.</p><div class="btns">${btn('Gioca senza personaggio', 'mPlayPay', {cls: 'danger', v: i, k: 'free'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div></div></div>`); }
   if (P.type === 'estr') {
     if (P.top) return wrap('Estrai potere', `<p><b>Hai già estratto potere in questo turno.</b></p><p class="muted">Di regola si estrae una sola volta per turno. Vuoi estrarre ancora la prima carta del mazzo?</p><div class="btns">${btn('Estrai ancora', 'mPowerTop', {cls: 'danger', k: 'again'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div>`);
@@ -4981,7 +4983,9 @@ const ACT = {
   cmDel(t, v) { const P = S.mPop, st = M.inst[P.iid]; if (!st || !st.cm) return; const m = st.cm[Number(v)]; mDo(() => { st.cm.splice(Number(v), 1); if (!st.cm.length) delete st.cm; }, mName(P.iid) + ' non ha più la mossa ' + ((m && m.nome) || '')); },
   hlimOpen() { S.mDD = false; mPopOpen({type: 'hlim'}); },
   hlimSet() { const n = Math.max(0, Math.min(30, mNum('mp-hl', 0))); S.mPop = null; mDo(() => { if (n) M.hlim = n; else delete M.hlim; }, n ? 'Limite di mano: ' + n + ' carte' : 'Nessun limite di mano'); toast(n ? 'Limite di mano: ' + n : 'Nessun limite di mano'); },
-  hlimDisc(t, v) { if (!M.zones.mano.includes(v)) return; mDo(() => { mMove(v, 'scarti'); }, 'Scartata per il limite di mano: ' + mName(v)); },
+  hlimDisc(t, v) { if (!M.zones.mano.includes(v)) return; S.mPop.sel = S.mPop.sel === v ? '' : v; renderAll(); },
+  hlimNo() { S.mPop.sel = ''; renderAll(); },
+  hlimYes() { const v = S.mPop.sel; if (!v || !M.zones.mano.includes(v)) return; S.mPop.sel = ''; mDo(() => { mMove(v, 'scarti'); }, 'Scartata per il limite di mano: ' + mName(v)); },
   oppHlim(t, v) { const n = Math.max(0, Math.min(30, mNum('mp-ohl', 7))), p = NET.players[v]; if (!p) return; netSend({t: 'hlim', to: v, n}); const txt = (n ? 'Limite di mano ' + n : 'Nessun limite di mano') + ' per ' + p.name; mLog(txt); mSave(); toast(txt); if (netLocked()) netAlert(txt, v); },
   rcCard(t, v) { const c = ((S.mPop || {}).cards || [])[Number(v)]; if (!c) return; $('#zoom-in').innerHTML = art(xCard(c)); $('#zoom').classList.add('open'); },
   popLink(t) {
