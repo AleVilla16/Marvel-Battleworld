@@ -1580,6 +1580,23 @@ body.mt-land .end-sts{margin-bottom:10px}
 .end-box.still{animation:none}
 
 .srch-bar.mid{position:static;margin:10px 0}
+
+/* v49: tabella della partita nel menu */
+.dd-sc{padding:10px 12px 8px;border-bottom:1px solid rgba(255,255,255,.12);color:#f5f5f5}
+.dd-sch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font:800 13px/1 var(--font-display);text-transform:uppercase;letter-spacing:.08em}
+.dd-sch span{color:var(--muted);font-weight:700}
+.dd-sc table{width:100%;border-collapse:collapse;font-size:14px}
+.dd-sc th{padding:2px 4px 6px;text-align:center;font-weight:700}
+.dd-sc th:first-child,.dd-sc td:first-child{text-align:left}
+.dd-sc th svg,.dd-sc th img{width:20px;height:20px;vertical-align:middle}
+.dd-sc th:nth-child(2){color:#e5383b}.dd-sc th:nth-child(3){color:#f5b301}.dd-sc th:nth-child(4){color:#dfe3ea}
+.dd-sc td{padding:5px 4px;text-align:center;border-top:1px solid rgba(255,255,255,.07);font:800 15px/1.1 var(--font-display)}
+.dd-sc td:first-child{font:600 14px/1.2 inherit;font-family:inherit;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-sc td small{color:var(--muted);font-size:11px}
+.dd-sc tr.me td{color:#ffd43b}
+.dd-sc tr.cur td:first-child{color:#7dffa0}
+.dd-sc tr.out td{opacity:.45;text-decoration:line-through}
+.dd-sc .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 
 <header class="top">
@@ -4368,6 +4385,12 @@ function endHtml(P, wrap) {
     <div class="btns end-b">${btn('Nuova partita', 'mRestart')}${btn('Guarda il tavolo', 'mPopClose', {cls: 'alt'})}${btn('Esci', 'mExit', {cls: 'alt'})}</div>
   </div></div>`;
 }
+/* tabella della partita nel menu: vita e gloria di tutti i giocatori al tavolo */
+function ddScore() {
+  const rows = [{n: netName() + ' (tu)', v: M.vita, g: M.gloria, t: M.target, h: M.zones.mano.length, me: true, cur: netLive() && NET.cur === NET.pid}];
+  if (netLive()) NET.order.concat(Object.keys(NET.players).filter(x => !NET.order.includes(x))).forEach(pid => { const p = NET.players[pid]; if (pid === NET.pid || !p || !p.s || !p.s.inGame) return; rows.push({n: p.name, v: p.s.vita, g: p.s.gloria, t: p.s.target, h: p.s.mano, cur: NET.cur === pid, lost: p.s.lost}); });
+  return `<div class="dd-sc" role="presentation"><div class="dd-sch"><b>Giocatori: ${rows.length}</b><span>Turno ${M.turn}</span></div><table><thead><tr><th>Giocatore</th><th>${IC_V}<span class="sr">Vita</span></th><th>${symIco('G', IC_G)}<span class="sr">Gloria</span></th><th>${IC_H}<span class="sr">In mano</span></th></tr></thead><tbody>${rows.map(r => `<tr class="${r.me ? 'me' : ''}${r.cur ? ' cur' : ''}${r.lost ? ' out' : ''}"><td>${r.cur ? '▶ ' : ''}${esc(r.n)}</td><td>${Math.max(0, r.v)}</td><td>${r.g}<small>/${r.t}</small></td><td>${r.h}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function vSpectSetup() {
   return `<div class="gut"><div class="page-hd"><h1>Spettatore</h1><div class="count">Questo dispositivo mostra l’intero tavolo di una partita condivisa: il campo, la vita, la gloria e il potere di ogni giocatore. Le carte in mano restano nascoste.</div><div class="btns">${btn('Indietro', 'mMode', {cls: 'alt sm', v: ''})}</div></div>
     <div class="form mt-setup">
@@ -4435,6 +4458,7 @@ function vMatch() {
         <div class="mt-turn" aria-label="Turno ${M.turn}"><span>Turno</span><b>${M.turn}</b></div>
         <div class="mt-ddw"><button class="ib mx-ib mt-ddb${S.mDD ? ' on' : ''}" data-act="mDD" aria-label="Menu partita" aria-expanded="${S.mDD ? 'true' : 'false'}">${IC.menu}</button>
         ${S.mDD ? `<button class="mt-ddx" data-act="mDDClose" aria-label="Chiudi il menu" tabindex="-1"></button><div class="mt-dd" role="menu">
+          ${ddScore()}
           ${fsOn ? `<button role="menuitem" data-act="mFull">${document.fullscreenElement ? 'Esci da schermo intero' : 'Schermo intero'}</button>` : ''}
           <button role="menuitem" data-act="netOpen">Partita condivisa${NET.role ? ' · ' + esc(NET.code) : ''}</button>
           ${!M.began ? `<button role="menuitem" data-act="mMull">Mulligan: rimescola e ripesca ${M.hand || 7} carte</button>` : ''}
