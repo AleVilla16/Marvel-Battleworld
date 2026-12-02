@@ -1665,6 +1665,14 @@ button.cm-stk:hover{transform:scale(1.06)}
 .ord-a .ib:disabled{opacity:.3}
 .ord-now{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:15px;cursor:pointer}
 .ord-now input{width:20px;height:20px;accent-color:var(--red,#e23b2e)}
+
+/* v57: sticker ricevuto in alto a destra */
+#stk-pop{position:fixed;inset:0;z-index:91;pointer-events:none}
+body.mt-land.mt-rot #stk-pop{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg)}
+#stk-pop img{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));height:64px;max-width:110px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));animation:stkIn .35s cubic-bezier(.3,1.6,.5,1)}
+body.mt-rot #stk-pop img{right:16px;top:64px}
+@keyframes stkIn{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#stk-pop img{animation:none}}
 </style>
 
 <header class="top">
@@ -2492,7 +2500,7 @@ function toast(msg) {
   t.appendChild(d); while (t.children.length > 4) t.firstChild.remove();
 }
 /* gli avvisi restano a schermo finché non si tocca di nuovo lo schermo */
-document.addEventListener('pointerdown', () => { const now = Date.now(); $$('#toast > div').forEach(d => { if (now - Number(d.dataset.at || 0) > 250) d.remove(); }); }, true);
+document.addEventListener('pointerdown', () => { const now = Date.now(); $$('#stk-pop > img').forEach(d => { if (now - Number(d.dataset.at || 0) > 250) d.remove(); }); $$('#toast > div').forEach(d => { if (now - Number(d.dataset.at || 0) > 250) d.remove(); }); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('#toast > div').forEach(d => d.remove()); if (e.key === 'Enter' && e.target && e.target.id === 'chat-t') { e.preventDefault(); ACT.chatGo(); } }, true);
 function resetFilters(set) { S.filters = newFilters(); S.limit = PAGE; if (set) set(S.filters); }
 
@@ -3799,8 +3807,10 @@ function netHandle(d) {
   if (d.t === 'hlim' && M) { const n = Math.max(0, Math.min(30, Number(d.n) || 0)); mForce(() => { if (n) M.hlim = n; else delete M.hlim; }, who + (n ? ' ti mette il limite di mano a ' + n + ' carte' : ' toglie il tuo limite di mano')); toast(who + (n ? ' ti mette il limite di mano: ' + n + ' carte' : ' toglie il tuo limite di mano')); return; }
   if (d.t === 'chat') {
     const m = {name: who, priv: !!d.priv, at: Date.now()}; if (okImg(d.img)) { m.img = d.img; m.stkName = String(d.stkName || 'Sticker').slice(0, 24); } else if (d.stk && chatStk(String(d.stk))) m.stk = String(d.stk); else m.text = String(d.text || '').slice(0, 300);
+    if (!m.img && !m.stk && !m.text) return;
     CHAT.list.push(m); if (CHAT.list.length > 200) CHAT.list.shift();
     if (S.mPop && S.mPop.type === 'chat') { renderAll(); setTimeout(() => { const l = $('#chat-l'); if (l) l.scrollTop = l.scrollHeight; }, 0); }
+    else if (m.img) { CHAT.unread++; stkPop(m.img); if (S.view === 'partita') renderAll(); }
     else { CHAT.unread++; toast('💬 ' + who + (d.priv ? ' (privato)' : '') + ': ' + (m.img ? '🖼️ ' + m.stkName : m.stk ? chatStk(m.stk)[2] + ' ' + chatStk(m.stk)[1] : m.text)); if (S.view === 'partita') renderAll(); }
     return;
   }
@@ -4511,7 +4521,7 @@ document.addEventListener('click', e => { const d = e.target.closest && e.target
 /* ---------- chat tra i giocatori ---------- */
 var CHAT = {list: [], unread: 0, to: 'all'};
 const CHAT_EMOJI = ['😀', '😂', '😎', '😮', '😢', '😡', '🤔', '👍', '👎', '👏', '🙏', '🔥', '💥', '⚡', '🛡️', '⚔️', '💀', '🏆', '❤️', '🎲', '🃏', '😈', '🤝', '🥳'];
-const CHAT_STK = [['pow', 'POW!', '💥'], ['boom', 'BOOM!', '💣'], ['gg', 'Ben giocato!', '🤝'], ['wow', 'WOW!', '🤩'], ['no', 'NOOO!', '😱'], ['rev', 'Rivincita!', '😤'], ['luck', 'Che fortuna!', '🍀'], ['wait', 'Aspetta…', '⏳'], ['hulk', 'SMASH!', '👊'], ['think', 'Ci penso…', '🤔'], ['win', 'Vittoria!', '🏆'], ['ouch', 'AHIA!', '🤕']];
+const CHAT_STK = [];
 const chatStk = id => CHAT_STK.find(x => x[0] === id);
 let STK = (o => ({off: Array.isArray(o.off) ? o.off : [], mine: Array.isArray(o.mine) ? o.mine.filter(x => x && x.id && /^data:image\//.test(x.img || '')) : []}))(lsGet('bw:stk', {}) || {});
 const stkSave = () => { try { localStorage.setItem('bw:stk', JSON.stringify(STK)); return true; } catch (e) { return false; } };
@@ -4522,9 +4532,14 @@ function stkHtml(x, tag, attrs) {
   return x.img ? `<${tag} class="cm-stk cm-ui"${attrs || ''}><img src="${x.img}" alt="${esc(x.l)}"></${tag}>` : `<${tag} class="cm-stk s-${x.id}"${attrs || ''}><span>${x.e}</span><b>${esc(x.l)}</b></${tag}>`;
 }
 function stkSettings() {
-  return `<section class="set"><h2>Sticker della chat</h2><p>Tocca uno sticker per mostrarlo o nasconderlo nella chat della partita. Puoi caricare anche immagini tue: le immagini PNG trasparenti restano senza sfondo.</p>
-    <div class="stk-set">${stkAll().map(x => `<div class="stk-it">${stkHtml(x, 'button', ` data-act="stkTog" data-v="${esc(x.id)}" aria-pressed="${!STK.off.includes(x.id)}" aria-label="${esc(x.l)}: ${STK.off.includes(x.id) ? 'nascosto' : 'visibile'} nella chat"`)}${x.img ? `<button class="stk-del" data-act="stkDel" data-v="${esc(x.id)}" aria-label="Elimina lo sticker ${esc(x.l)}">✕</button>` : ''}</div>`).join('')}</div>
+  return `<section class="set"><h2>Sticker della chat</h2><p>Carica le immagini da usare come sticker nella chat della partita (le PNG trasparenti restano senza sfondo). Tocca uno sticker per mostrarlo o nasconderlo nella chat.</p>
+    ${stkAll().length ? '' : '<p class="muted">Non hai ancora caricato sticker.</p>'}<div class="stk-set">${stkAll().map(x => `<div class="stk-it">${stkHtml(x, 'button', ` data-act="stkTog" data-v="${esc(x.id)}" aria-pressed="${!STK.off.includes(x.id)}" aria-label="${esc(x.l)}: ${STK.off.includes(x.id) ? 'nascosto' : 'visibile'} nella chat"`)}${x.img ? `<button class="stk-del" data-act="stkDel" data-v="${esc(x.id)}" aria-label="Elimina lo sticker ${esc(x.l)}">✕</button>` : ''}</div>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><label class="btn alt sm" style="cursor:pointer;position:relative;margin:0"><span>Carica sticker</span><input id="stk-file" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label></div></section>`;
+}
+/* sticker ricevuto: solo l'immagine, in alto a destra, finché non tocchi lo schermo */
+function stkPop(img) {
+  let w = document.getElementById('stk-pop'); if (!w) { w = document.createElement('div'); w.id = 'stk-pop'; w.setAttribute('aria-live', 'polite'); document.body.appendChild(w); }
+  const im = new Image(); im.src = img; im.alt = 'Sticker ricevuto'; im.dataset.at = Date.now(); w.innerHTML = ''; w.appendChild(im);
 }
 function chatSend(msg) {
   if (!netLive()) { toast('La chat funziona nelle partite condivise'); return false; }
@@ -4543,7 +4558,7 @@ function chatHtml(P, wrap) {
     <div class="chat-in"><input id="chat-t" maxlength="300" placeholder="Scrivi un messaggio…" autocomplete="off" aria-label="Messaggio"><button class="btn sm" data-act="chatGo">Invia</button></div>
     <div class="chat-tabs">${['emoji', 'sticker'].map(k => `<button class="chip" data-act="chatTab" data-v="${k}" aria-pressed="${(P.tab || 'emoji') === k}">${k === 'emoji' ? 'Emoji' : 'Sticker'}</button>`).join('')}</div>
     ${(P.tab || 'emoji') === 'emoji' ? `<div class="chat-emo">${CHAT_EMOJI.map(e => `<button data-act="chatEmo" data-v="${e}" aria-label="Manda ${e}">${e}</button>`).join('')}</div>`
-      : `<div class="chat-stks">${stkOn().map(x => stkHtml(x, 'button', ` data-act="chatStk" data-v="${esc(x.id)}" aria-label="Manda lo sticker ${esc(x.l)}"`)).join('') || '<p class="muted">Nessuno sticker attivo: sceglili in Impostazioni → Sticker della chat.</p>'}</div>`}`, 'wide chat');
+      : `<div class="chat-stks">${stkOn().map(x => stkHtml(x, 'button', ` data-act="chatStk" data-v="${esc(x.id)}" aria-label="Manda lo sticker ${esc(x.l)}"`)).join('') || '<p class="muted">' + (stkAll().length ? 'Nessuno sticker attivo: sceglili' : 'Non hai ancora sticker: caricali') + ' in Impostazioni → Sticker della chat.</p>'}</div>`}`, 'wide chat');
 }
 function ddScore() {
   const rows = [{n: netName() + ' (tu)', v: M.vita, v0: M.vita0 || (GAME_RULES[M.players] || GAME_RULES[2])[0], hl: M.hlim || 0, g: M.gloria, t: M.target, h: M.zones.mano.length, me: true, cur: netLive() && NET.cur === NET.pid}];
