@@ -1683,6 +1683,17 @@ body.mt-rot #stk-pop img{right:16px;top:64px}
 .set-more>summary:focus-visible{outline:2px solid var(--red,#e23b2e);outline-offset:4px}
 
 #stk-pop img.out{opacity:0;transform:scale(.6);transition:opacity .3s,transform .3s}
+
+/* v60: affiliazioni nella finestra della carta in partita */
+.mxp-box .affls{display:flex;flex-wrap:wrap;gap:6px}
+.mxp-box .affl{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid rgba(255,255,255,.22);border-radius:0;background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.mxp-box .affl:hover{border-color:rgba(255,255,255,.45)}
+.mxp-box .affl img,.mxp-box .affl svg{width:20px;height:20px;object-fit:contain;flex:none}
+.mxp-box .affl[aria-expanded=true]::after{content:'▴';font-size:12px;opacity:.8}
+.mxp-box .affl[aria-expanded=false]::after{content:'▾';font-size:12px;opacity:.6}
+.mxp-box .affl[aria-expanded=true]{border-color:var(--red,#e23b2e);background:rgba(226,59,46,.18)}
+.mx-afd{margin-top:8px;padding:10px 12px;border-left:3px solid var(--red,#e23b2e);background:rgba(255,255,255,.05)}
+.mx-afd .prose{margin-top:4px}
 </style>
 
 <header class="top">
@@ -3683,7 +3694,7 @@ if (!NET.pid) NET.pid = 'u' + Date.now().toString(36) + Math.random().toString(3
 const netSave = () => lsSet('bw:net', {role: NET.role, code: NET.code, name: NET.name, pid: NET.pid, spect: !!NET.spect});
 const LIBS = {};
 const loadLib = url => LIBS[url] || (LIBS[url] = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.onload = res; sc.onerror = () => { delete LIBS[url]; rej(new Error('load')); }; document.head.appendChild(sc); }));
-const netCd = c => ({nome: c.nome, sottonome: c.sottonome || '', code: c.code, tipo: c.tipo, classe: c.classe, rarita: c.rarita, set: c.set, costo: c.costo, forza: c.forza, resistenza: c.resistenza, gloria: c.gloria, spostamento: c.spostamento, caratteristiche: c.caratteristiche || [], abilita: c.abilita || [], affiliazioni: affList(c), mossaSpeciale: c.mossaSpeciale || null, mossaAttiva: c.mossaAttiva || '', mossaSecondaria: c.mossaSecondaria || null, mosse: cardMosse(c), chiarimenti: c.chiarimenti || '', mosseCopiate: c.mosseCopiate || []});
+const netCd = c => ({nome: c.nome, sottonome: c.sottonome || '', code: c.code, tipo: c.tipo, classe: c.classe, rarita: c.rarita, set: c.set, costo: c.costo, forza: c.forza, resistenza: c.resistenza, gloria: c.gloria, spostamento: c.spostamento, caratteristiche: c.caratteristiche || [], abilita: c.abilita || [], affiliazioni: affList(c), affInfo: Object.fromEntries(affList(c).map(a => [a, affAb(a)]).filter(x => x[1])), mossaSpeciale: c.mossaSpeciale || null, mossaAttiva: c.mossaAttiva || '', mossaSecondaria: c.mossaSecondaria || null, mosse: cardMosse(c), chiarimenti: c.chiarimenti || '', mosseCopiate: c.mosseCopiate || []});
 const netCardOut = i => { const st = M.inst[i], c = mCard(i); return {k: i, id: st.id, code: c.code, nome: c.nome || st.nome || '', cd: netCd(c)}; };
 const netItem = i => { const st = M.inst[i], c = mCard(i); return {k: i, id: st.id, nome: st.nome || mName(i), ex: !!st.ex, dmg: st.dmg || 0, tf: st.tf || 0, tr: st.tr || 0, lock: !!st.lock, at: st.at || '', atx: st.atx || null, ao: !!st.ao, sw: !!st.sw, fc: st.fc != null ? st.fc : null, dc: st.dc != null ? st.dc : null, evo: M.zones.evocate.includes(i), f: mF(i), r: mR(i), g: mGlory(i), cst: mCost(i), tipo: c.tipo || '', cd: netCd(c)}; };
 function netSummary() {
@@ -4242,10 +4253,18 @@ function cardInfoHtml(d, ed) {
   };
   const mv = (k, nome, desc) => desc || nome ? `<div class="move"><div class="k">${k}</div>${nome ? `<h3>${rich(nome)}</h3>` : ''}${desc ? `<p>${rich(desc)}</p>` : ''}</div>` : '';
   const ms = d.mossaSpeciale || {}, m2 = d.mossaSecondaria || {}, tm = d.mosse || (typeof cardMosse === 'function' ? cardMosse(d) : []);
-  return `${chips('Caratteristiche', d.caratteristiche, 'car')}${chips('Abilità speciali', d.abilita, 'ab')}
+  return `${chips('Caratteristiche', d.caratteristiche, 'car')}${affInfoHtml(d)}${chips('Abilità speciali', d.abilita, 'ab')}
     <div class="oc-mv">${mv('Mossa speciale', ms.nome, ms.desc)}${mv('Mossa attiva', '', d.mossaAttiva)}${mv('Mossa secondaria', m2.nome, m2.desc)}</div>
     ${tm && tm.length ? `<div class="oc-l"><div class="lbl">Tipi di mosse</div><ul class="mv-list">${tm.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     ${copyHtml(d, ed, tm)}`;
+}
+/* affiliazioni nella finestra della carta: toccandone una si vede la sua abilità */
+function affInfoHtml(d) {
+  const l = (Array.isArray(d.affiliazioni) ? d.affiliazioni : []).filter(Boolean); if (!l.length) return '';
+  const P = S.mPop || {}, cur = l.includes(P.affOpen) ? P.affOpen : '';
+  const info = a => { const x = (d.affInfo || {})[a] || affAb(a); return x && (x.nome || x.desc) ? x : null; };
+  const box = cur ? (x => `<div class="afd mx-afd">${x ? `<b>${esc(x.nome || 'Abilità')}</b> <span class="muted">· ${esc(cur)}</span>${x.desc ? `<div class="prose">${md(x.desc)}</div>` : ''}` : `<span class="muted">Per l’affiliazione ${esc(cur)} non è indicata nessuna abilità.</span>`}</div>`)(info(cur)) : '';
+  return `<div class="oc-l"><div class="lbl">${l.length > 1 ? 'Affiliazioni' : 'Affiliazione'}</div><div class="affls">${l.map(a => `<button class="affl" data-act="mAff" data-v="${esc(a)}" aria-expanded="${a === cur}">${affIcon(a)}${esc(a)}</button>`).join('')}</div>${box}</div>`;
 }
 /* carte con "Copia mosse": mosse speciali copiate da altre carte (anche più di una) */
 function copyHtml(d, ed, tm) {
@@ -4350,7 +4369,7 @@ function mPopHtml() {
       ${d.sottonome ? `<p class="muted" style="margin:2px 0 4px">${esc(d.sottonome)}</p>` : ''}
       <div class="mxp-sts">${stat('Costo', mod(d.costo, c.cst))}${stat('Forza', mod(d.forza, c.f))}${stat('Resistenza', mod(d.resistenza, c.r))}${stat('Gloria', mod(d.gloria, c.g))}${d.spostamento != null ? stat('Spostamento', d.spostamento) : ''}${stat('Danni', c.dmg || 0)}</div>
       <p class="mxp-hint" style="margin:0 0 6px">${[c.ex ? 'Esaurita' : 'Attiva', c.evo ? 'appena evocata' : '', c.lock ? 'bloccata' : '', c.tf ? 'forza ' + (c.tf > 0 ? '+' : '') + c.tf : '', c.tr ? 'resistenza ' + (c.tr > 0 ? '+' : '') + c.tr : ''].filter(Boolean).join(' · ')}${c.ex && !NET.spect ? ' — trascina su di lei una tua carta per sfidarla a duello.' : ''}</p>
-      ${cardInfoHtml(d, !!M && !NET.spect && !(d.abilita || []).some(x => norm(x).startsWith('protetto')))}${chips('Affiliazioni', d.affiliazioni)}
+      ${cardInfoHtml(d, !!M && !NET.spect && !(d.abilita || []).some(x => norm(x).startsWith('protetto')))}
       ${ocLinked(P.pid, c)}
       ${ocActs(P.pid, c, d, row)}
       </div></div>`, 'wide');
@@ -5197,6 +5216,7 @@ const ACT = {
   },
   cmDel(t, v) { const P = S.mPop, st = M.inst[P.iid]; if (!st || !st.cm) return; const m = st.cm[Number(v)]; mDo(() => { st.cm.splice(Number(v), 1); if (!st.cm.length) delete st.cm; }, mName(P.iid) + ' non ha più la mossa ' + ((m && m.nome) || '')); },
   hlimOpen() { S.mDD = false; mPopOpen({type: 'hlim'}); },
+  mAff(t, v) { const P = S.mPop; if (!P) return; P.affOpen = P.affOpen === v ? '' : v; renderAll(); },
   ordOpen() { S.mDD = false; if (!netLive()) { toast('L’ordine di gioco serve nelle partite condivise'); return; } mPopOpen({type: 'ord', ord: ordIds(), now: (M.turn || 1) <= 1}); },
   ordMv(t, v) { const P = S.mPop, k = Number(v), j = k + (Number(t.dataset.d) || 0); if (!P || !P.ord || j < 0 || j >= P.ord.length) return; [P.ord[k], P.ord[j]] = [P.ord[j], P.ord[k]]; ordNow(); renderAll(); },
   ordFirst(t, v) { const P = S.mPop, k = Number(v); if (!P || !P.ord || !P.ord[k]) return; P.ord = P.ord.slice(k).concat(P.ord.slice(0, k)); ordNow(); renderAll(); },
