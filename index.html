@@ -1673,6 +1673,16 @@ body.mt-land.mt-rot #stk-pop{inset:auto;top:0;left:100vw;width:100vh;width:100dv
 body.mt-rot #stk-pop img{right:16px;top:64px}
 @keyframes stkIn{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#stk-pop img{animation:none}}
+
+/* v58: tendina Gestione dati nelle impostazioni */
+.set-more{margin-top:28px;border-top:2px solid var(--line,rgba(255,255,255,.14))}
+.set-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;font:800 22px/1.1 var(--font-display);text-transform:uppercase;letter-spacing:.06em}
+.set-more>summary::-webkit-details-marker{display:none}
+.set-more>summary::after{content:'▾';font-size:20px;color:var(--red-text,#ff6b62);transition:transform .2s}
+.set-more[open]>summary::after{transform:rotate(180deg)}
+.set-more>summary:focus-visible{outline:2px solid var(--red,#e23b2e);outline-offset:4px}
+
+#stk-pop img.out{opacity:0;transform:scale(.6);transition:opacity .3s,transform .3s}
 </style>
 
 <header class="top">
@@ -2392,7 +2402,8 @@ let INSTALL_EV = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EV = e; if (S.view === 'impostazioni') renderAll(); });
 const devKind = () => { const u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Android/i.test(u)) return 'android'; return 'desktop'; };
 function setApp() {
-  const k = S.appHelp || devKind(), standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  const k = S.appHelp || devKind(), standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches)) || navigator.standalone === true;
+  if (standalone) return '';
   const steps = {
     ios: ['Apri questa pagina in <b>Safari</b> (sull’iPhone o sull’iPad).', 'Tocca il pulsante <b>Condividi</b> (il quadrato con la freccia verso l’alto).', 'Scorri e tocca <b>Aggiungi alla schermata Home</b>.', 'Conferma con <b>Aggiungi</b>: l’icona di Marvel Battleworld compare tra le tue app.'],
     android: ['Apri questa pagina in <b>Chrome</b>.', 'Tocca il menu <b>⋮</b> in alto a destra.', 'Tocca <b>Aggiungi a schermata Home</b> (o <b>Installa app</b>).', 'Conferma: l’icona compare tra le tue app.'],
@@ -2418,29 +2429,31 @@ function vSet() {
   const nEx = allCards().filter(c => c.esempio).length;
   const conf = (k, label, act) => S.confirm === k ? btn('Conferma: ' + label, act, {cls: 'danger'}) + btn('Annulla', 'confirmNo', {cls: 'alt'}) : btn(label, 'confirm', {cls: 'alt', v: k});
   return `<div class="gut"><div class="page-hd"><h1>Impostazioni</h1></div>
+  ${setApp()}
   <section class="set"><h2>Tema</h2><p>Scegli l’aspetto dell’app su questo dispositivo.</p><div class="seg" role="group" aria-label="Tema"><button data-act="theme" data-v="dark" aria-pressed="${S.prefs.theme !== 'light'}">Scuro</button><button data-act="theme" data-v="light" aria-pressed="${S.prefs.theme === 'light'}">Chiaro</button></div></section>
+  <section class="set"><h2>Schede nell’elenco</h2><div class="seg" role="group" aria-label="Dimensione schede"><button data-act="grid" data-v="big" aria-pressed="${S.prefs.grid === 'big'}">Grandi</button><button data-act="grid" data-v="small" aria-pressed="${S.prefs.grid === 'small'}">Compatte</button></div></section>
   <section class="set"><h2>Sfondo della partita</h2><p>Scegli lo sfondo del tavolo da gioco nella schermata Partita.</p><div class="mbg-g" role="group" aria-label="Sfondo della partita">${MBG.map(([k, l]) => `<button class="mbg-p" data-act="setMbg" data-v="${k}" aria-pressed="${(S.prefs.mbg || 'alto') === k}"><i class="mbg-i" aria-hidden="true"></i><span>${l}${(S.prefs.mbg || 'alto') === k ? ' ✓' : ''}</span></button>`).join('')}</div></section>
   <section class="set"><h2>Retro delle carte</h2><p>Il retro che si vede sulle carte coperte in partita (mazzo, potere, carte nascoste, carte degli avversari).</p><div class="bk-g" role="group" aria-label="Retro delle carte">${BACKS.map(([k, l]) => k === 'mio' && !BACK_MIO ? '' : `<button class="bk-p" data-act="setBack" data-v="${k}" aria-pressed="${(S.prefs.back || 'def') === k}"><i class="bk-i" aria-hidden="true"${k === 'mio' ? ` style="background-image:url('${BACK_MIO}')"` : ''}></i><span>${l}${(S.prefs.back || 'def') === k ? ' ✓' : ''}</span></button>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><label class="btn alt sm" style="cursor:pointer;position:relative;margin:0"><span>${BACK_MIO ? 'Cambia il tuo retro' : 'Carica un tuo retro'}</span><input id="back-file" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>${BACK_MIO ? btn('Togli il tuo retro', 'backDel', {cls: 'alt sm'}) : ''}</div></section>
   ${stkSettings()}
-  ${setApp()}
-  <section class="set"><h2>Salvataggio</h2><p>${window.__BW_LOCAL ? 'Carte, mazzi, regolamento, immagini e PDF sono salvati su questo dispositivo e funzionano anche senza connessione. Ogni dispositivo ha i suoi dati: per portarli su un altro usa “Esporta tutto” e poi “Importa da file”.' : S.mode === 'db' ? 'Carte, mazzi e regolamento sono salvati con questa pagina e li ritrovi da qualsiasi dispositivo.' : 'Questa visualizzazione non può salvare con la pagina: i dati restano solo in questo browser.'}${S.mode === 'db' && !ASSETS && !window.__BW_LOCAL ? ' Le immagini caricate qui vengono ridotte e salvate dentro la carta.' : ''}</p></section>
   ${window.__BW_LOCAL ? `<section class="set"><h2>Dati dal sito</h2><p>Se sul sito è pubblicato il file dei dati (<b>Marvelbattleworld_dati00</b>, <b>Marvelbattleworld_dati01</b> e così via, in .json o .zip, creati con “Esporta tutto”, che vengono letti tutti insieme; vanno bene anche i vecchi <b>dati</b>, <b>dati2</b>…), puoi caricarlo qui per aggiornare carte, mazzi e regolamento. Prima di applicare scegli cosa aggiungere o sostituire.</p><div class="btns">${btn('Carica i dati dal sito', 'seedSite', {cls: 'alt'})}</div></section>` : ''}
-  <section class="set"><h2>Schede nell’elenco</h2><div class="seg" role="group" aria-label="Dimensione schede"><button data-act="grid" data-v="big" aria-pressed="${S.prefs.grid === 'big'}">Grandi</button><button data-act="grid" data-v="small" aria-pressed="${S.prefs.grid === 'small'}">Compatte</button></div></section>
-  ${setPdf()}
-  ${vIcons()}
-  <section class="set"><h2>Immagini delle carte</h2><p>Ogni carta può avere la sua immagine: dalla scheda della carta con “Immagine”, oppure da “Modifica”. Qui puoi caricarne molte insieme: il nome di ogni file deve essere il codice della carta, per esempio CS01-1.jpg. ${allCards().filter(c => !imgSrc(c)).length} carte su ${allCards().length} non hanno ancora un’immagine.</p>
-    <div class="btns"><label class="btn alt" style="cursor:pointer;position:relative"><span>Scegli le immagini</span><input id="bulkImg" type="file" accept="image/*,.webp,.jpg,.jpeg,.png,.gif,.avif" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label></div>${S.bulk ? `<p>${esc(S.bulk)}</p>` : ''}</section>
   <section class="set"><h2>Esporta e importa</h2><p>“Esporta” salva un unico file con tutto: carte, mazzi, l’intera schermata Regolamento (aree, fasi e FAQ), icone e impostazioni. Le immagini delle carte sono incluse nel file (può diventare pesante). Se hai caricato il PDF del regolamento, il file è uno .zip che contiene anche il PDF. Quando importi un file, scegli per ogni parte se aggiungere, aggiornare o sostituire.</p>
     <div class="btns">${btn('Esporta tutto', 'exportAll', {cls: 'alt'})}<label class="btn alt" style="cursor:pointer;position:relative"><span>Importa da file</span><input id="impFile" type="file" accept=".json,.zip,application/json,application/zip" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label></div>
     <p class="dl-link"><button type="button" data-act="megaGet">Scarica il file aggiornato delle carte e dei mazzi precostruiti</button></p>
     ${impPanel()}</section>
+  <details class="set-more" id="set-more"${S.setMore ? ' open' : ''}><summary>Gestione dati</summary>
+  <section class="set"><h2>Salvataggio</h2><p>${window.__BW_LOCAL ? 'Carte, mazzi, regolamento, immagini e PDF sono salvati su questo dispositivo e funzionano anche senza connessione. Ogni dispositivo ha i suoi dati: per portarli su un altro usa “Esporta tutto” e poi “Importa da file”.' : S.mode === 'db' ? 'Carte, mazzi e regolamento sono salvati con questa pagina e li ritrovi da qualsiasi dispositivo.' : 'Questa visualizzazione non può salvare con la pagina: i dati restano solo in questo browser.'}${S.mode === 'db' && !ASSETS && !window.__BW_LOCAL ? ' Le immagini caricate qui vengono ridotte e salvate dentro la carta.' : ''}</p></section>
+  ${setPdf()}
+  ${vIcons()}
+  <section class="set"><h2>Immagini delle carte</h2><p>Ogni carta può avere la sua immagine: dalla scheda della carta con “Immagine”, oppure da “Modifica”. Qui puoi caricarne molte insieme: il nome di ogni file deve essere il codice della carta, per esempio CS01-1.jpg. ${allCards().filter(c => !imgSrc(c)).length} carte su ${allCards().length} non hanno ancora un’immagine.</p>
+    <div class="btns"><label class="btn alt" style="cursor:pointer;position:relative"><span>Scegli le immagini</span><input id="bulkImg" type="file" accept="image/*,.webp,.jpg,.jpeg,.png,.gif,.avif" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label></div>${S.bulk ? `<p>${esc(S.bulk)}</p>` : ''}</section>
   <section class="set"><h2>Pulizia</h2>${nEx ? `<p>Ci sono ${nEx} carte di esempio.</p><div class="btns">${conf('ex', 'Elimina le carte di esempio', 'delExamples')}</div>` : '<p>Nessuna carta di esempio presente.</p>'}
     <div class="btns">${conf('cards', 'Elimina tutte le carte', 'wipeCards')}</div><div class="btns">${conf('decks', 'Elimina tutti i mazzi', 'wipeDecks')}</div></section>
   <section class="set"><h2>Esporta in Excel</h2><p>Scarica un file Excel con tutte le carte, un foglio per ogni set, e un foglio “Statistiche” con il conteggio delle carte di ogni set per classe, tipo di carta, rarità, affiliazione, caratteristica, abilità speciale, estrazione e completezza, più i valori medi per classe.</p>
     <div class="btns">${btn('Esporta in Excel', 'exportExcel')}<label class="btn alt" style="cursor:pointer;position:relative"><span>Reimporta da Excel</span><input id="xlsxFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label></div>
     <p class="muted" style="font-size:14px;margin-top:10px">Modifica il file esportato (fogli dei set, “Regolamento” e “FAQ”) e reimportalo: prima di applicare vedi un riepilogo delle modifiche. Le righe nuove con un codice che non esiste creano nuove carte; le righe cancellate dal file non eliminano carte.</p>
-    ${xiPanel()}</section><div style="height:44px"></div></div>`;
+    ${xiPanel()}</section>
+  </details><div style="height:44px"></div></div>`;
 }
 function renderView() {
   const v = $('#view'), a = document.activeElement;
@@ -2500,7 +2513,8 @@ function toast(msg) {
   t.appendChild(d); while (t.children.length > 4) t.firstChild.remove();
 }
 /* gli avvisi restano a schermo finché non si tocca di nuovo lo schermo */
-document.addEventListener('pointerdown', () => { const now = Date.now(); $$('#stk-pop > img').forEach(d => { if (now - Number(d.dataset.at || 0) > 250) d.remove(); }); $$('#toast > div').forEach(d => { if (now - Number(d.dataset.at || 0) > 250) d.remove(); }); }, true);
+document.addEventListener('toggle', e => { if (e.target && e.target.id === 'set-more') S.setMore = e.target.open; }, true);
+document.addEventListener('pointerdown', () => { const now = Date.now(); $$('#toast > div').forEach(d => { if (now - Number(d.dataset.at || 0) > 250) d.remove(); }); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('#toast > div').forEach(d => d.remove()); if (e.key === 'Enter' && e.target && e.target.id === 'chat-t') { e.preventDefault(); ACT.chatGo(); } }, true);
 function resetFilters(set) { S.filters = newFilters(); S.limit = PAGE; if (set) set(S.filters); }
 
@@ -4536,10 +4550,11 @@ function stkSettings() {
     ${stkAll().length ? '' : '<p class="muted">Non hai ancora caricato sticker.</p>'}<div class="stk-set">${stkAll().map(x => `<div class="stk-it">${stkHtml(x, 'button', ` data-act="stkTog" data-v="${esc(x.id)}" aria-pressed="${!STK.off.includes(x.id)}" aria-label="${esc(x.l)}: ${STK.off.includes(x.id) ? 'nascosto' : 'visibile'} nella chat"`)}${x.img ? `<button class="stk-del" data-act="stkDel" data-v="${esc(x.id)}" aria-label="Elimina lo sticker ${esc(x.l)}">✕</button>` : ''}</div>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><label class="btn alt sm" style="cursor:pointer;position:relative;margin:0"><span>Carica sticker</span><input id="stk-file" type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label></div></section>`;
 }
-/* sticker ricevuto: solo l'immagine, in alto a destra, finché non tocchi lo schermo */
+/* sticker ricevuto: solo l'immagine, in alto a destra, per 3 secondi */
 function stkPop(img) {
   let w = document.getElementById('stk-pop'); if (!w) { w = document.createElement('div'); w.id = 'stk-pop'; w.setAttribute('aria-live', 'polite'); document.body.appendChild(w); }
   const im = new Image(); im.src = img; im.alt = 'Sticker ricevuto'; im.dataset.at = Date.now(); w.innerHTML = ''; w.appendChild(im);
+  clearTimeout(w._t); w._t = setTimeout(() => { im.classList.add('out'); setTimeout(() => im.remove(), 300); }, 3000);
 }
 function chatSend(msg) {
   if (!netLive()) { toast('La chat funziona nelle partite condivise'); return false; }
