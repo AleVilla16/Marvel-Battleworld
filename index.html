@@ -1599,7 +1599,7 @@ body.mt-land .end-sts{margin-bottom:10px}
 .dd-sc .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* v50: menu della partita scorrevole */
-.mt-dd{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.mt-dd{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;touch-action:none;-webkit-overflow-scrolling:touch}
 body.mt-rot .mt-dd{max-height:calc(100vw - 80px)}
 .dd-scn{margin:0 0 4px;font-size:11px;color:var(--muted)}
 </style>
@@ -4391,6 +4391,18 @@ function endHtml(P, wrap) {
   </div></div>`;
 }
 /* tabella della partita nel menu: vita e gloria di tutti i giocatori al tavolo */
+/* menu della partita: scorrimento col dito gestito a mano (funziona anche con lo schermo girato) */
+let DDS = null;
+document.addEventListener('pointerdown', e => { const d = e.target.closest && e.target.closest('.mt-dd'); if (!d || e.pointerType === 'mouse') return; DDS = {d, x: e.clientX, y: e.clientY, top: d.scrollTop, moved: false, id: e.pointerId}; }, true);
+document.addEventListener('pointermove', e => {
+  if (!DDS || e.pointerId !== DDS.id) return;
+  const rot = document.body.classList.contains('mt-rot'), dy = rot ? -(e.clientX - DDS.x) : e.clientY - DDS.y;
+  if (!DDS.moved && Math.abs(dy) > 6) DDS.moved = true;
+  if (DDS.moved) { DDS.d.scrollTop = DDS.top - dy; e.preventDefault(); }
+}, {passive: false, capture: true});
+document.addEventListener('pointerup', () => { if (DDS && DDS.moved) { DDS.d.dataset.drag = Date.now(); } DDS = null; }, true);
+document.addEventListener('pointercancel', () => { DDS = null; }, true);
+document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('.mt-dd'); if (d && Date.now() - Number(d.dataset.drag || 0) < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
 function ddScore() {
   const rows = [{n: netName() + ' (tu)', v: M.vita, v0: M.vita0 || (GAME_RULES[M.players] || GAME_RULES[2])[0], hl: M.hlim || 0, g: M.gloria, t: M.target, h: M.zones.mano.length, me: true, cur: netLive() && NET.cur === NET.pid}];
   if (netLive()) NET.order.concat(Object.keys(NET.players).filter(x => !NET.order.includes(x))).forEach(pid => { const p = NET.players[pid]; if (pid === NET.pid || !p || !p.s || !p.s.inGame) return; rows.push({n: p.name, v: p.s.vita, v0: p.s.vita0 || 0, hl: p.s.hlim || 0, g: p.s.gloria, t: p.s.target, h: p.s.mano, cur: NET.cur === pid, lost: p.s.lost}); });
