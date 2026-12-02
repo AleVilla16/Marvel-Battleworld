@@ -1546,6 +1546,38 @@ body.mt-land .zbtn{width:24px;height:24px;font-size:13px}
 .move.cm{border-left:3px solid #7048e8}
 .move.cm .k{display:flex;align-items:center;gap:6px;justify-content:space-between}
 .cm-l .btn{margin-top:6px}
+
+/* v46: finestra di fine partita */
+.end-ov{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:16px;background:rgba(5,5,14,.78);backdrop-filter:blur(3px)}
+body.mt-rot .end-ov{position:absolute}
+.end-box{position:relative;overflow:hidden;width:min(560px,100%);max-height:100%;overflow-y:auto;text-align:center;padding:34px 22px 22px;border:3px solid #f5b301;background:radial-gradient(circle at 50% 0%,#5b3a00 0%,#1b1424 55%,#0d0d1c 100%);color:#fff;box-shadow:0 0 60px rgba(245,179,1,.35),0 20px 60px rgba(0,0,0,.6);animation:endpop .5s cubic-bezier(.2,1.4,.4,1)}
+.end-ov.lose .end-box{border-color:#7a1c1c;background:radial-gradient(circle at 50% 0%,#3a0d12 0%,#15101a 60%,#0a0a12 100%);box-shadow:0 0 50px rgba(160,20,30,.35),0 20px 60px rgba(0,0,0,.6)}
+@keyframes endpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.end-ic{width:96px;height:96px;margin:0 auto 6px;color:#f5b301;filter:drop-shadow(0 0 18px rgba(245,179,1,.6));animation:endbob 2.4s ease-in-out infinite}
+.end-ov.lose .end-ic{color:#c9cbd6;filter:drop-shadow(0 0 14px rgba(200,40,50,.5));animation:none}
+.end-ic svg{width:100%;height:100%}
+@keyframes endbob{50%{transform:translateY(-6px) rotate(-4deg)}}
+.end-t{margin:0;font:900 clamp(44px,9vw,76px)/1 var(--font-display);text-transform:uppercase;letter-spacing:.04em;color:#ffd43b;-webkit-text-stroke:2px #3a2500;text-shadow:0 4px 0 #b5121b,0 0 30px rgba(255,212,59,.5)}
+.end-ov.lose .end-t{color:#e9e9ee;-webkit-text-stroke:2px #2a0006;text-shadow:0 4px 0 #6b0a12}
+.end-why{margin:10px 0 2px;font:800 17px/1.3 var(--font-display);text-transform:uppercase;letter-spacing:.05em}
+.end-sub{margin:0 0 16px;color:#cfcfe0}
+.end-sts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}
+.end-st{padding:10px 4px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.end-st b{display:block;font:900 24px/1 var(--font-display)}
+.end-st span{display:block;margin-top:4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#bdbdd0}
+.end-b{justify-content:center;position:relative;z-index:2}
+.end-fx{position:absolute;inset:0;pointer-events:none;z-index:0}
+.end-box>*:not(.end-fx){position:relative;z-index:1}
+.end-fx i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;opacity:.95;animation:endconf 3s linear infinite}
+@keyframes endconf{0%{top:-20px;transform:rotate(0) translateX(0)}100%{top:105%;transform:rotate(540deg) translateX(30px)}}
+.end-fx.lose{background:repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 2px,transparent 2px 9px);animation:endrain 1s linear infinite}
+@keyframes endrain{to{background-position:0 9px}}
+@media (prefers-reduced-motion:reduce){.end-fx i,.end-ic,.end-box,.end-fx.lose{animation:none}.end-fx i{display:none}}
+body.mt-land .end-box{padding:18px 16px 14px}
+body.mt-land .end-ic{width:60px;height:60px}
+body.mt-land .end-sts{margin-bottom:10px}
+
+.end-box.still{animation:none}
 </style>
 
 <header class="top">
@@ -3534,7 +3566,7 @@ function netSummary() {
   if (!M) return {inGame: false};
   const z = M.zones, f = [...z.campo, ...z.evocate];
   return {inGame: true, lost: M.vita <= 0 || M.lost === 'mazzo', out: !z.mazzo.length, deck: M.deckName, vita: M.vita, gloria: M.gloria, target: M.target, turn: M.turn, mano: z.mano.length, mazzo: z.mazzo.length, scarti: z.scarti.length,
-    scTop: z.scarti.length ? M.inst[z.scarti[z.scarti.length - 1]].id : '', pwA: z.potere.filter(i => !M.inst[i].ex).length + (M.ptok || 0), pwT: z.potere.length + (M.ptok || 0), ptok: M.ptok || 0,
+    scTop: z.scarti.length ? M.inst[z.scarti[z.scarti.length - 1]].id : '', hlim: M.hlim || 0, pwA: z.potere.filter(i => !M.inst[i].ex).length + (M.ptok || 0), pwT: z.potere.length + (M.ptok || 0), ptok: M.ptok || 0,
     campo: f.map(netItem)};
 }
 const netName = () => NET.name || 'Giocatore';
@@ -3651,6 +3683,7 @@ function netHandle(d) {
     if (S.view === 'partita') renderAll(); return;
   }
   if (d.t === 'atka') { netResolveAtk(d.qid, d.sk && d.card && d.card.k ? d.card : null); return; }
+  if (d.t === 'hlim' && M) { const n = Math.max(0, Math.min(30, Number(d.n) || 0)); mForce(() => { if (n) M.hlim = n; else delete M.hlim; }, who + (n ? ' ti mette il limite di mano a ' + n + ' carte' : ' toglie il tuo limite di mano')); toast(who + (n ? ' ti mette il limite di mano: ' + n + ' carte' : ' toglie il tuo limite di mano')); return; }
   if (d.t === 'nack') { toast(String(d.msg || 'Azione rifiutata')); return; }
   if (d.t === 'alert') { toast(String(d.msg || '').slice(0, 200)); if (M) { const f0 = MFORCE; MFORCE = true; mLog(String(d.msg || '').slice(0, 200)); MFORCE = f0; mSave(); } return; }
   if (d.t === 'mod' && M) {
@@ -3945,6 +3978,7 @@ function netOppHtml(pid) {
     ${r('Scegli una carta dalla sua mano', '', btn('Guarda la mano', 'oppHand', o))}
     ${r('Pesca la prima carta del suo mazzo di pesca', '', btn('Pesca', 'oppTake', Object.assign({k: 'mazzo'}, o)))}
     ${r('Pesca dai suoi scarti (la più recente)', '', btn('Pesca', 'oppTake', Object.assign({k: 'scarti'}, o)))}
+    ${r(`Limite di mano <span class="muted">(0 = nessun limite${s.hlim ? ', ora ' + s.hlim : ''})</span>`, mStep('mp-ohl', s.hlim || 7, 0, 30), btn('Imposta', 'oppHlim', o))}
     ${r('Fagli mischiare il mazzo di pesca', '', btn('Mischia', 'oppShuffle', o))}
     ${r('Guarda (e modifica) le prime carte del suo mazzo', mStep('mp-on', Math.min(3, Math.max(1, s.mazzo || 1)), 1, Math.max(1, Math.min(20, s.mazzo || 1))), btn('Guarda', 'oppDeck', o))}</div>`;
   return `<div class="mxp-sts">${st('Vita', s.vita)}${st('Gloria', s.gloria + '/' + s.target)}${st('Turno', s.turn)}${st('In mano', s.mano)}${st('Potere', s.pwA + '/' + s.pwT)}${st('Mazzo', s.mazzo)}${st('Scarti', s.scarti)}</div>
@@ -4153,6 +4187,7 @@ function xEdit(P, w, x, add) {
   }
 }
 function mPopHtml() {
+  if (S.mPop && S.mPop.type === 'end' && M) return endHtml(S.mPop);
   const P = S.mPop; if (!P || (!M && !['net', 'ocard', 'recap'].includes(P.type))) return '';
   const z = M ? M.zones : {mazzo: [], scarti: []}, wrap = (title, body, cls) => `<div class="mxp"><button class="mxp-bd" data-act="mPopClose" aria-label="Chiudi" tabindex="-1"></button><div class="mxp-box ${cls || ''}" role="dialog" aria-modal="true" aria-label="${esc(String(title).replace(/<[^>]*>/g, ''))}"><div class="mxp-hd"><h2>${title}</h2><button class="ib" data-act="mPopClose" aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${body}</div></div>`;
   const row = (label, ctrl, b) => `<div class="mxp-r"><span>${label}</span>${ctrl || ''}${b}</div>`;
@@ -4228,6 +4263,9 @@ function mPopHtml() {
   if (P.type === 'socc') return wrap('Sei attaccato!', `<p><b>${esc(P.who)}</b> attacca ${P.tgt ? esc(P.tgt) : 'te'} con <b>${esc(P.card)}</b> (forza ${P.n}).</p><p class="mxp-hint">Puoi pagare il costo di un Soccorritore e giocarlo subito esaurito: il duello si farà contro di lui.</p>
     <div class="mxp-cards">${P.opts.filter(i => M.zones.mano.includes(i)).map(i => `<div class="mxp-c"><div class="mxp-cb">${art(mCard(i), true)}</div><span>${esc(mName(i))}</span>${btn('Gioca (' + mCost(i) + ')', 'soccGo', {cls: 'sm', v: i})}</div>`).join('')}</div><div class="btns">${btn('Non giocare nessun Soccorritore', 'soccNo', {cls: 'alt'})}</div>`, 'wide');
   if (P.type === 'prot') { const i = P.iid; if (!M.inst[i]) return ''; return wrap('Protettore', `<div class="mxp-cede"><div class="mxp-ca">${art(mCard(i), true)}</div><div><p><b>${esc(mName(i))}</b> è un Protettore: può entrare in gioco subito esaurito (e proteggere gli altri da ora) oppure essere evocato normalmente.</p><div class="btns">${btn('Entra in gioco esaurito', 'mPlayPay', {v: i, k: 'ex'})}${btn('Evoca normalmente', 'mPlayPay', {cls: 'alt', v: i, k: 'evo'})}</div></div></div>`); }
+  if (P.type === 'hlim') return wrap('Limite di mano', `<div class="mxp-l">${row('Numero massimo di carte in mano a fine turno <span class="muted">(0 = nessun limite)</span>', mStep('mp-hl', M.hlim || 7, 0, 30), btn('Salva', 'hlimSet', {cls: 'sm'}))}</div><p class="mxp-hint">${M.hlim ? 'Ora il limite è ' + M.hlim + ' carte.' : 'Ora non c’è nessun limite.'} A fine turno, se hai più carte, ti chiedo quali scartare.</p>`);
+  if (P.type === 'hlimd') { const n = z.mano.length - M.hlim; return wrap('Limite di mano: ' + M.hlim, `<p>${n > 0 ? `Hai <b>${z.mano.length}</b> carte in mano: scegline <b>${n}</b> da scartare (tocca la carta).` : 'Ora rispetti il limite di mano.'}</p><div class="mxp-cards">${z.mano.map(i => `<div class="mxp-c"><button class="mxp-cb" data-act="hlimDisc" data-v="${i}" aria-label="Scarta ${esc(mName(i))}">${art(mCard(i), true)}</button><span>${esc(mName(i))}</span></div>`).join('')}</div><div class="btns">${n > 0 ? '' : btn('Termina il turno', 'mEndTurn')}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div>`, 'wide'); }
+  if (P.type === 'objfree') { const i = P.iid; if (!M.inst[i]) return ''; return wrap('Gioca l’oggetto', `<div class="mxp-cede"><div class="mxp-ca">${art(mCard(i), true)}</div><div><p><b>${esc(mName(i))}</b> è un oggetto: di solito si assegna a un personaggio trascinandolo sopra di lui.</p><p class="muted">Vuoi giocarlo in campo senza assegnarlo a nessuno? Potrai collegarlo a un personaggio anche dopo, trascinandolo sopra di lui.</p><div class="btns">${btn('Gioca senza personaggio', 'mPlayPay', {cls: 'danger', v: i, k: 'free'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div></div></div>`); }
   if (P.type === 'estr') {
     if (P.top) return wrap('Estrai potere', `<p><b>Hai già estratto potere in questo turno.</b></p><p class="muted">Di regola si estrae una sola volta per turno. Vuoi estrarre ancora la prima carta del mazzo?</p><div class="btns">${btn('Estrai ancora', 'mPowerTop', {cls: 'danger', k: 'again'})}${btn('Annulla', 'mPopClose', {cls: 'alt'})}</div>`);
     const i = P.iid; if (!M.inst[i]) return ''; const c = mCard(i), again = P.again != null ? P.again : false, noEx = P.noEx != null ? P.noEx : !c.estrazione;
@@ -4296,6 +4334,37 @@ function ocActs(pid, c, d, row) {
     ${isP && !c.ao ? row(c.at || c.atx ? 'Sposta su un altro luogo' : 'Sposta su un luogo', lu.length ? `<select id="oc-lu" aria-label="Luogo">${lu.map(o => `<option value="${esc(o.v.startsWith('me:') ? 'me:' + o.v.slice(3) : o.v)}">${esc(o.l)}</option>`).join('')}</select>` : '<span class="muted">nessun luogo disponibile</span>', (lu.length ? b('Sposta', 'lu') : '') + (c.at || c.atx ? b('Togli', 'off') : '')) : ''}
     ${row('Prendila e collegala a un tuo personaggio come oggetto', hosts.length ? `<select id="oc-host" aria-label="Tuo personaggio">${hosts.map(i => `<option value="${i}">${esc(mName(i))}</option>`).join('')}</select>` : '<span class="muted">non hai personaggi in campo</span>', hosts.length ? b('Prendi', 'take') : '')}
   </div>`;
+}
+/* fine partita: vittoria o sconfitta */
+function mResult() {
+  if (!M) return null;
+  const opps = netLive() ? netOpps().filter(([, p]) => p.s && p.s.inGame) : [];
+  if (M.vita <= 0) return {res: 'lose', key: 'vita', why: 'Hai finito i punti vita.'};
+  if (M.lost === 'mazzo') return {res: 'lose', key: 'mazzo', why: 'Non puoi più pescare dal tuo mazzo.'};
+  if (M.gloria >= M.target) return {res: 'win', key: 'gloria', why: 'Hai raggiunto ' + M.target + ' punti gloria.'};
+  const og = opps.find(([, p]) => p.s.gloria >= p.s.target); if (og) return {res: 'lose', key: 'og:' + og[0], opp: true, why: og[1].name + ' ha raggiunto i punti gloria.'};
+  const st = opps.map(x => x[1].s);
+  if (st.length && st.every(x => x.lost)) return {res: 'win', key: 'last', why: 'Sei l’unico ancora in gioco.'};
+  if (st.length && st.every(x => x.out || x.lost)) return {res: 'win', key: 'out', why: 'Gli altri giocatori hanno finito il mazzo.'};
+  return null;
+}
+function mEndShow() {
+  const rz = mResult(); if (!rz || M.endShown === rz.key) return;
+  M.endShown = rz.key; mSave(); S.mPop = {type: 'end', res: rz.res, why: rz.why, at: Date.now()}; renderAll();
+  if (rz.res === 'win' && netLive()) netOpps().forEach(([pid]) => netSend({t: 'alert', to: pid, msg: netName() + ' ha vinto la partita! ' + rz.why}));
+}
+function endHtml(P, wrap) {
+  const win = P.res === 'win', z = M.zones, kills = z.scarti.length;
+  const fx = win ? `<div class="end-fx" aria-hidden="true">${Array.from({length: 46}, (_, k) => `<i style="left:${(k * 37) % 100}%;background:${['#e23b2e', '#f5b301', '#2f9e44', '#1c7ed6', '#7048e8', '#fff'][k % 6]};animation-delay:${((k * 13) % 25) / 10}s;animation-duration:${2.4 + (k % 5) * .35}s;transform:rotate(${k * 29}deg)"></i>`).join('')}</div>` : `<div class="end-fx lose" aria-hidden="true"></div>`;
+  const st = (l, v) => `<div class="end-st"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="mxp end-ov ${win ? 'win' : 'lose'}" role="dialog" aria-modal="true" aria-label="${win ? 'Vittoria' : 'Sconfitta'}"><div class="end-box${Date.now() - (P.at || 0) > 700 ? ' still' : ''}">${fx}
+    <div class="end-ic" aria-hidden="true">${win ? '<svg viewBox="0 0 64 64"><path d="M18 6h28v8h10v6c0 9-6 15-14 16-2 5-6 8-8 9v7h9v8H21v-8h9v-7c-2-1-6-4-8-9-8-1-14-7-14-16v-6h10zM10 20c0 5 3 9 8 10V20zm44 0h-8v10c5-1 8-5 8-10z" fill="currentColor"/></svg>' : '<svg viewBox="0 0 64 64"><path d="M32 4C18 4 8 14 8 27c0 8 4 14 10 18v9c0 3 2 6 6 6h16c4 0 6-3 6-6v-9c6-4 10-10 10-18C56 14 46 4 32 4zm-9 30a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm18 0a6 6 0 1 1 0-12 6 6 0 0 1 0 12zM27 52v-5h4v5zm6 0v-5h4v5z" fill="currentColor"/></svg>'}</div>
+    <h2 class="end-t">${win ? 'Vittoria!' : 'Sconfitta'}</h2>
+    <p class="end-why">${esc(P.why)}</p>
+    <p class="end-sub">${win ? 'Il Battleworld è tuo. Grande partita!' : 'Questa volta è andata male: la prossima sarà la rivincita.'}</p>
+    <div class="end-sts">${st('Turni', M.turn)}${st('Gloria', M.gloria + '/' + M.target)}${st('Vita', Math.max(0, M.vita))}${st('Carte negli scarti', kills)}</div>
+    <div class="btns end-b">${btn('Nuova partita', 'mRestart')}${btn('Guarda il tavolo', 'mPopClose', {cls: 'alt'})}${btn('Esci', 'mExit', {cls: 'alt'})}</div>
+  </div></div>`;
 }
 function vSpectSetup() {
   return `<div class="gut"><div class="page-hd"><h1>Spettatore</h1><div class="count">Questo dispositivo mostra l’intero tavolo di una partita condivisa: il campo, la vita, la gloria e il potere di ogni giocatore. Le carte in mano restano nascoste.</div><div class="btns">${btn('Indietro', 'mMode', {cls: 'alt sm', v: ''})}</div></div>
@@ -4367,6 +4436,7 @@ function vMatch() {
           ${fsOn ? `<button role="menuitem" data-act="mFull">${document.fullscreenElement ? 'Esci da schermo intero' : 'Schermo intero'}</button>` : ''}
           <button role="menuitem" data-act="netOpen">Partita condivisa${NET.role ? ' · ' + esc(NET.code) : ''}</button>
           ${!M.began ? `<button role="menuitem" data-act="mMull">Mulligan: rimescola e ripesca ${M.hand || 7} carte</button>` : ''}
+          <button role="menuitem" data-act="hlimOpen">Limite di mano${M.hlim ? ': ' + M.hlim : ''}</button>
           <button role="menuitem" data-act="mReady">Riattiva tutte le carte</button>
           <button role="menuitem" data-act="mExit">Esci e salva la partita</button>
           ${S.confirm === 'mrestart' ? `<div class="mt-ddc"><span>Ricominciare da capo con lo stesso mazzo?</span><div>${btn('Sì, ricomincia', 'mRestart', {cls: 'danger sm'})}${btn('No', 'confirmNo', {cls: 'alt sm'})}</div></div>` : `<button role="menuitem" data-act="confirm" data-v="mrestart">Ricomincia partita</button>`}
@@ -4377,6 +4447,8 @@ function vMatch() {
     ${(() => { const opps = netOpps(), sel = opps.find(([pid]) => pid === S.mOpp) || opps[0]; return sel ? mOppHalf(sel[0], sel[1]) : ''; })()}
     <section class="mx-campo${NET.role && netOpps().length ? ' split' : ''}" aria-label="Carte in campo: ${z.campo.length}${z.evocate.length ? ', appena evocate: ' + z.evocate.length : ''}">
       ${(() => { const op = netLive() ? netOpps().map(x => x[1].s || {}).filter(x => x.inGame) : [];
+        const rz = mResult(); if (rz && M.endShown !== rz.key) setTimeout(mEndShow, 0);
+        if (rz && rz.res === 'lose' && rz.opp) return '<p class="mt-alert">' + esc(rz.why) + '</p>';
         if (M.vita <= 0) return '<p class="mt-alert">Hai finito i punti vita: hai perso.</p>';
         if (M.lost === 'mazzo') return '<p class="mt-alert">Non puoi più pescare dal tuo mazzo: hai perso.</p>';
         if (M.gloria >= M.target) return '<p class="mt-alert win">Hai raggiunto i punti gloria: hai vinto!</p>';
@@ -4907,6 +4979,10 @@ const ACT = {
     (P.done = P.done || []).push(m.from + '|' + m.nome); toast('Mossa copiata: ' + (m.nome || m.from));
   },
   cmDel(t, v) { const P = S.mPop, st = M.inst[P.iid]; if (!st || !st.cm) return; const m = st.cm[Number(v)]; mDo(() => { st.cm.splice(Number(v), 1); if (!st.cm.length) delete st.cm; }, mName(P.iid) + ' non ha più la mossa ' + ((m && m.nome) || '')); },
+  hlimOpen() { S.mDD = false; mPopOpen({type: 'hlim'}); },
+  hlimSet() { const n = Math.max(0, Math.min(30, mNum('mp-hl', 0))); S.mPop = null; mDo(() => { if (n) M.hlim = n; else delete M.hlim; }, n ? 'Limite di mano: ' + n + ' carte' : 'Nessun limite di mano'); toast(n ? 'Limite di mano: ' + n : 'Nessun limite di mano'); },
+  hlimDisc(t, v) { if (!M.zones.mano.includes(v)) return; mDo(() => { mMove(v, 'scarti'); }, 'Scartata per il limite di mano: ' + mName(v)); },
+  oppHlim(t, v) { const n = Math.max(0, Math.min(30, mNum('mp-ohl', 7))), p = NET.players[v]; if (!p) return; netSend({t: 'hlim', to: v, n}); const txt = (n ? 'Limite di mano ' + n : 'Nessun limite di mano') + ' per ' + p.name; mLog(txt); mSave(); toast(txt); if (netLocked()) netAlert(txt, v); },
   rcCard(t, v) { const c = ((S.mPop || {}).cards || [])[Number(v)]; if (!c) return; $('#zoom-in').innerHTML = art(xCard(c)); $('#zoom').classList.add('open'); },
   popLink(t) {
     const P = S.mPop, dd = Number(t.dataset.d) || 1; if (!P) return;
@@ -4986,7 +5062,7 @@ const ACT = {
       return;
     }
     const pm = t && t.dataset ? t.dataset.k || '' : '', h = host && mCanAttach(v, host) ? host : null, ev = mEvoca(v) && !(h && mTipo(h) === 'Personaggio') && pm !== 'ex';
-    if (mTipo(v) === 'Oggetto' && !h) { toast('Gli oggetti vanno assegnati a un personaggio in gioco: trascinalo su un tuo personaggio'); return; }
+    if (mTipo(v) === 'Oggetto' && !h && pm !== 'free') { mPopOpen({type: 'objfree', iid: v}); return; }
     if (mEvoca(v) && !h && !pm && hasAb(mCard(v), 'Protettore')) { mPopOpen({type: 'prot', iid: v}); return; }
     mDo(() => { mPayPow(cost); mMove(v, ev ? 'evocate' : 'campo'); if (h) M.inst[v].at = h; if (pm === 'ex') M.inst[v].ex = true; }, (ev ? 'Evocata: ' : 'Giocata: ') + name + (h ? ' su ' + mName(h) : '') + (pm === 'ex' ? ' (entra esaurita)' : '') + pay);
     toast((ev ? 'Evocata: ' : 'Giocata: ') + name + (h ? ' → ' + mName(h) : '') + (cost ? ' · −' + cost + ' potere' : '') + (ev ? ' · entra in gioco all’inizio del tuo prossimo turno' : ''));
@@ -5006,6 +5082,7 @@ const ACT = {
   mHide() { S.mHide = !S.mHide; lsSet('bw:mhide', S.mHide); renderAll(); },
   mEndTurn() { if (netLocked()) { toast('Aspetta: è il turno di ' + netCurName()); return; } const tem = M.zones.campo.filter(i => !M.inst[i].ex && !M.inst[i].lock && hasAb(mCard(i), 'Temerario'));
     if (tem.length && S.temWarn !== M.turn) { S.temWarn = M.turn; toast(mName(tem[0]) + ' è Temerario: deve attaccare ogni turno. Premi di nuovo Fine turno per chiudere comunque'); return; }
+    if (M.hlim && M.zones.mano.length > M.hlim) { mPopOpen({type: 'hlimd'}); return; }
     mDo(() => { M.phase = 'start'; M.zones.campo.forEach(i => { const s = M.inst[i]; if (!s.ex && s.dmg > 0) s.dmg--; }); M.turn++; }, 'Fine turno: i personaggi attivi rimuovono 1 danno'); if (netLive()) { const rec = (M.tlog || []).slice(); const rcc = recapCards(rec); netOpps().forEach(([pid]) => netSend({t: 'recap', to: pid, turn: M.turn - 1, acts: rec, cards: rcc, vita: M.vita, gloria: M.gloria})); M.tlog = []; netSend({t: 'endturn', pid: NET.pid}); if (NET.role === 'host') netNextTurn(NET.pid); toast('Turno passato a ' + netCurName()); } else toast('Turno ' + M.turn); },
   mReady() { mDo(() => { [...M.zones.campo, ...M.zones.evocate, ...M.zones.potere].forEach(i => { if (!M.inst[i].lock && !(mTipo(i) === 'Luogo' && !M.zones.potere.includes(i))) M.inst[i].ex = false; }); }, 'Riattivate tutte le carte (i luoghi restano esauriti)'); },
   mUndo() { if (netLocked()) { toast('Aspetta: è il turno di ' + netCurName()); return; } if (!MH.length) { toast('Niente da annullare'); return; } M = JSON.parse(MH.pop()); mSave(); renderAll(); if (MSEL && !$('#mc').hidden) { if (M.inst[MSEL]) mcRender(); else ACT.mcClose(); } toast('Azione annullata'); },
