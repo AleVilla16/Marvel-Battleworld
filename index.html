@@ -1694,12 +1694,6 @@ body.mt-rot #stk-pop img{right:16px;top:64px}
 .mxp-box .affl[aria-expanded=true]{border-color:var(--red,#e23b2e);background:rgba(226,59,46,.18)}
 .mx-afd{margin-top:8px;padding:10px 12px;border-left:3px solid var(--red,#e23b2e);background:rgba(255,255,255,.05)}
 .mx-afd .prose{margin-top:4px}
-
-/* v61: stile di gioco delle classi */
-.cl-st{margin:14px 0 4px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
-.cl-st .prose{margin-top:6px;line-height:1.5}
-.cl-st textarea{width:100%;margin-top:6px;min-height:120px;resize:vertical;font:inherit;font-size:16px;padding:10px 12px;background:var(--bg-2,rgba(0,0,0,.25));color:inherit;border:1px solid rgba(255,255,255,.25)}
-.cl-st .hint{font-size:13px;opacity:.7;margin:4px 0 8px}
 </style>
 
 <header class="top">
@@ -1872,7 +1866,7 @@ const queue = {};
 
 /* ---------- salvataggio ---------- */
 const chain = (key, fn) => { const p = (queue[key] || Promise.resolve()).catch(() => {}).then(fn); queue[key] = p; return p; };
-const persistLocal = () => lsSet('bw:data', {cards: S.cards, decks: S.decks, rules: S.rules, icons: ICONS, rulesPdf: S.rulesPdf || null, rulesAreas: S.rulesAreas || null, print: S.print || null, favs: [...(S.favs || [])], affAb: S.affAb || {}, clsStyle: S.clsStyle || {}});
+const persistLocal = () => lsSet('bw:data', {cards: S.cards, decks: S.decks, rules: S.rules, icons: ICONS, rulesPdf: S.rulesPdf || null, rulesAreas: S.rulesAreas || null, print: S.print || null, favs: [...(S.favs || [])], affAb: S.affAb || {}});
 const dbErr = e => toast('Salvataggio non riuscito' + (e && e.code ? ' (' + e.code + ')' : ''));
 /* tipi di mosse: scelti a mano nella modifica, altrimenti riconosciuti dal testo delle mosse */
 const MOSSE_TIPI = [
@@ -2120,7 +2114,7 @@ async function initData() {
     const l = lsGet('bw:data', {cards: {}, decks: {}, rules: ''});
     Object.entries(l.cards || {}).forEach(([id, d]) => S.cards[id] = normCard(id, d));
     Object.entries(l.decks || {}).forEach(([id, d]) => S.decks[id] = normDeck(id, d));
-    S.rules = l.rules || ''; ICONS = l.icons || {}; S.mode = 'local'; S.rulesPdf = l.rulesPdf || null; S.rulesAreas = l.rulesAreas || null; S.print = l.print || null; S.affAb = l.affAb || {}; S.clsStyle = l.clsStyle && typeof l.clsStyle === 'object' ? l.clsStyle : {}; S.favs = new Set(Array.isArray(l.favs) ? l.favs : Object.values(S.cards).filter(c => c.preferita).map(c => c.id)); applyFavs(); S.loaded = true; renderAll(); fillNumeri(); cardsOk = iconsOk = true; maybeAffReset(); return;
+    S.rules = l.rules || ''; ICONS = l.icons || {}; S.mode = 'local'; S.rulesPdf = l.rulesPdf || null; S.rulesAreas = l.rulesAreas || null; S.print = l.print || null; S.affAb = l.affAb || {}; S.favs = new Set(Array.isArray(l.favs) ? l.favs : Object.values(S.cards).filter(c => c.preferita).map(c => c.id)); applyFavs(); S.loaded = true; renderAll(); fillNumeri(); cardsOk = iconsOk = true; maybeAffReset(); return;
   }
   S.mode = 'db';
   USER = await use('user');
@@ -2158,7 +2152,6 @@ async function initData() {
     if (!(snap.metadata && snap.metadata.fromCache)) { iconsOk = true; maybeAffReset(); }
   }, fail);
   DB.doc('meta/rules').onSnapshot(snap => { S.rules = snap.exists ? (snap.data().text || '') : ''; renderAll(); }, fail);
-  DB.doc('meta/classStyles').onSnapshot(snap => { const d = snap.exists ? (snap.data() || {}) : {}; S.clsStyle = d.map && typeof d.map === 'object' ? d.map : {}; if (!S.clsEd) renderAll(); }, () => {});
   DB.doc('meta/affAbilities').onSnapshot(snap => { const d = snap.exists ? (snap.data() || {}) : {}; S.affAb = d.map && typeof d.map === 'object' ? d.map : {}; if (!AF.edit) { renderAll(); if ($('#sh-aff').classList.contains('open')) renderAff(); } }, () => {});
   DB.doc('meta/rulesAreas').onSnapshot(snap => { const d = snap.exists ? (snap.data() || {}) : null; S.rulesAreas = d && Array.isArray(d.sections) ? {sections: d.sections, faq: Array.isArray(d.faq) ? d.faq : []} : null; if (!S.rsEdit) renderAll(); }, () => {});
   DB.doc('meta/rulesPdf').onSnapshot(snap => { const d = snap.exists ? (snap.data() || {}) : {}; S.rulesPdf = (d.parts && d.parts.length) || d.id ? d : null; renderAll(); }, () => {});
@@ -2289,14 +2282,13 @@ function vCarte() {
 function vClassi() {
   if (!S.loaded) return loadingBlock();
   const all = allCards();
-  return `<div class="gut"><div class="page-hd"><h1>Classi</h1><div class="count">Sei classi, ognuna con il suo stile di gioco. Tocca “Vedi le carte” per le carte di una classe.</div></div>${classi().map(k => {
+  return `<div class="gut"><div class="page-hd"><h1>Classi</h1><div class="count">Sei classi. Tocca una classe per vederne le carte.</div></div>${classi().map(k => {
     const cs = all.filter(c => c.classe === k);
     const avg = f => { const v = cs.map(c => c[f]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
     return `<article class="cl" style="${ccVar(k)};--ink:${inkOf(k)}"><div class="cl-hd"><h2>${classIcon(k, 'hd', inkOf(k))}${k}</h2><span>${cs.length} ${cs.length === 1 ? 'carta' : 'carte'}</span></div><div class="cl-bd">
       <div class="chips">${TIPI.map(t => staticChip(TIPI_PL[t] + ' ' + cs.filter(c => c.tipo === t).length)).join('')}</div>
       <div class="sgrid"><div class="sg"><i>Costo medio</i><b>${fmt(avg('costo'))}</b></div><div class="sg"><i>Forza media</i><b>${fmt(avg('forza'))}</b></div><div class="sg"><i>Resistenza media</i><b>${fmt(avg('resistenza'))}</b></div><div class="sg"><i>Gloria media</i><b>${fmt(avg('gloria'))}</b></div></div>
-      <div class="cl-st"><div class="lbl">Stile di gioco</div>${S.clsEd === k ? `<textarea id="cls-st" rows="5" aria-label="Stile di gioco della classe ${esc(k)}" placeholder="Come gioca questa classe: punti di forza, carte chiave, strategia…">${esc(clsStyle(k))}</textarea><p class="hint">Puoi usare **grassetto** come nelle abilità.</p><div class="btns">${btn('Salva', 'clsStSave', {v: k, cls: 'sm'})}${btn('Annulla', 'clsStEdit', {v: '', cls: 'alt sm'})}</div>` : clsStyle(k) ? `<div class="prose">${md(clsStyle(k))}</div>` : '<p class="muted">Non hai ancora scritto lo stile di gioco di questa classe.</p>'}</div>
-      <div class="btns">${btn('Vedi le carte', 'goClass', {v: k})}${S.clsEd === k ? '' : btn(clsStyle(k) ? 'Modifica lo stile di gioco' : 'Scrivi lo stile di gioco', 'clsStEdit', {v: k, cls: 'alt'})}</div></div></article>`;
+      <div class="btns">${btn('Vedi le carte', 'goClass', {v: k})}</div></div></article>`;
   }).join('')}<div style="height:40px"></div></div>`;
 }
 function vAffil() {
@@ -2892,7 +2884,7 @@ async function exportAll() {
     await Promise.all(withImg.slice(i, i + 8).map(async c => { try { const r = await fetch(assetUrl(c.img)); if (r.ok) files[c.id] = await blobToUrl(await r.blob()); } catch (e) {} }));
   }
   const rp = S.rulesPdf, hasPdf = pdfParts(rp).length > 0;
-  const head = {app: 'marvel-battleworld', version: 4, exportedAt: new Date().toISOString(), decks: Object.values(S.decks), rules: S.rules, rulesAreas: rulesAreas(), affAb: S.affAb || {}, clsStyle: S.clsStyle || {}, rulesPdfName: hasPdf ? (rp.name || 'regolamento.pdf') : '', icons: Object.values(ICONS), prefs: S.prefs, stickers: {off: STK.off, mine: STK.mine}};
+  const head = {app: 'marvel-battleworld', version: 4, exportedAt: new Date().toISOString(), decks: Object.values(S.decks), rules: S.rules, rulesAreas: rulesAreas(), affAb: S.affAb || {}, rulesPdfName: hasPdf ? (rp.name || 'regolamento.pdf') : '', icons: Object.values(ICONS), prefs: S.prefs, stickers: {off: STK.off, mine: STK.mine}};
   const parts = [JSON.stringify(head).slice(0, -1), ',"cards":[']; cards.forEach((c, i) => { parts.push((i ? ',' : '') + JSON.stringify(files[c.id] ? Object.assign({}, c, {imgFile: files[c.id]}) : c)); }); parts.push(']}');
   const day = new Date().toLocaleDateString('sv-SE');
   let blob = new Blob(parts, {type: 'application/json'}), filename = 'Marvelbattleworld_dati00.json', pdfMiss = false;
@@ -3084,7 +3076,6 @@ async function importRun() {
       if (md.icons === 'replace') Object.values(ICONS).filter(o => !keys.has(icoKey(o.kind, o.name))).forEach(o => delIcon(o.kind, o.name));
       await chunk(md.icons === 'add' ? inc.filter(i => !icoGet(i.kind, i.name)) : inc, i => putIcon(i.kind, i.name, {data: i.data || '', color: i.color || '', custom: !!i.custom}));
     }
-    if (md.rules && md.rules !== 'skip' && d.clsStyle && typeof d.clsStyle === 'object') { const map = Object.assign({}, S.clsStyle || {}); Object.entries(d.clsStyle).forEach(([k, v]) => { if (typeof v === 'string' && (md.rules === 'replace' || !map[k])) map[k] = v; }); saveClsStyle(map); }
     if (md.rules && md.rules !== 'skip' && d.affAb && typeof d.affAb === 'object') { const map = Object.assign({}, S.affAb || {}); Object.entries(d.affAb).forEach(([k, v]) => { if (md.rules === 'replace' || !map[k]) map[k] = v; }); saveAffAb(map); }
     if (md.rules && md.rules !== 'skip') {
       const fresh = !S.rulesAreas && !S.rules.trim();
@@ -3588,11 +3579,6 @@ async function xiApply() {
 /* ---------- abilità delle affiliazioni ---------- */
 let AF = {name: '', edit: false};
 const affAb = a => (S.affAb || {})[a] || null;
-const clsStyle = k => String((S.clsStyle || {})[k] || '');
-function saveClsStyle(map) {
-  S.clsStyle = map;
-  if (S.mode === 'db') chain('meta/classStyles', () => DB.doc('meta/classStyles').set({map})).catch(dbErr); else persistLocal();
-}
 function saveAffAb(map) {
   S.affAb = map;
   if (S.mode === 'db') chain('meta/affAbilities', () => DB.doc('meta/affAbilities').set({map})).catch(dbErr); else persistLocal();
@@ -5230,8 +5216,6 @@ const ACT = {
   },
   cmDel(t, v) { const P = S.mPop, st = M.inst[P.iid]; if (!st || !st.cm) return; const m = st.cm[Number(v)]; mDo(() => { st.cm.splice(Number(v), 1); if (!st.cm.length) delete st.cm; }, mName(P.iid) + ' non ha più la mossa ' + ((m && m.nome) || '')); },
   hlimOpen() { S.mDD = false; mPopOpen({type: 'hlim'}); },
-  clsStEdit(t, v) { S.clsEd = v || ''; renderAll(); if (v) setTimeout(() => { const x = $('#cls-st'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 30); },
-  clsStSave(t, v) { const x = $('#cls-st'); if (!x) return; const map = Object.assign({}, S.clsStyle || {}), txt = x.value.replace(/\s+$/, ''); if (txt) map[v] = txt; else delete map[v]; S.clsEd = ''; saveClsStyle(map); renderAll(); toast(txt ? 'Stile di gioco salvato' : 'Stile di gioco tolto'); },
   mAff(t, v) { const P = S.mPop; if (!P) return; P.affOpen = P.affOpen === v ? '' : v; renderAll(); },
   ordOpen() { S.mDD = false; if (!netLive()) { toast('L’ordine di gioco serve nelle partite condivise'); return; } mPopOpen({type: 'ord', ord: ordIds(), now: (M.turn || 1) <= 1}); },
   ordMv(t, v) { const P = S.mPop, k = Number(v), j = k + (Number(t.dataset.d) || 0); if (!P || !P.ord || j < 0 || j >= P.ord.length) return; [P.ord[k], P.ord[j]] = [P.ord[j], P.ord[k]]; ordNow(); renderAll(); },
