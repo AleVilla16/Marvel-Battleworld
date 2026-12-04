@@ -2864,8 +2864,8 @@ async function megaGet() {
   try {
     toast('Leggo la cartella dei file aggiornati…');
     let L; try { L = await megaList(MEGA_URL); } catch (e) { toast('Da qui non riesco a scaricare direttamente: apro la cartella su MEGA'); window.open(MEGA_URL, '_blank', 'noopener'); return; }
-    const files = L.files.filter(f => /\.(json|zip)$/i.test(f.name));
-    if (!files.length) { toast('Nella cartella non ci sono file dei dati'); return; }
+    const num = f => Number((f.name.match(/dati(\d+)\.json$/i) || [])[1]), files = L.files.filter(f => /^Marvelbattleworld_dati\d+\.json$/i.test(f.name.trim())).sort((a, b) => num(a) - num(b));
+    if (!files.length) { toast('Nella cartella non ci sono file Marvelbattleworld_dati00.json, 01…'); return; }
     let data = null, pdf = null; const names = [];
     for (const f of files) {
       toast('Scarico ' + f.name + '…');
