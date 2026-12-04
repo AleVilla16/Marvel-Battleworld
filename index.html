@@ -2830,17 +2830,28 @@ async function megaApi(h, req) {
 async function megaList(url) {
   const m = url.match(/folder\/([^#?]+)#(.+)$/); if (!m) throw new Error('link');
   const h = m[1], fk = b64u(m[2]), res = await megaApi(h, {a: 'f', c: 1, r: 1, ca: 1}), out = [];
+  let bad = 0, nf = 0; const hs = new Set((res.f || []).map(n => n.h)), roots = new Set((res.f || []).filter(n => !hs.has(n.p)).map(n => n.h));
   for (const n of res.f || []) {
-    if (n.t !== 0 || !n.k || !n.a) continue;
-    const part = String(n.k).split('/')[0], ek = b64u(part.slice(part.indexOf(':') + 1)); if (ek.length < 32) continue;
-    const k = new Uint8Array(ek.length); for (let i = 0; i < ek.length; i += 16) k.set(await megaCbc(fk, ek.slice(i, i + 16)), i);
-    const key = new Uint8Array(16); for (let i = 0; i < 16; i++) key[i] = k[i] ^ k[i + 16];
-    const txt = new TextDecoder().decode(await megaCbc(key, b64u(n.a))).replace(/\0+$/, '');
-    if (!txt.startsWith('MEGA{')) continue;
-    let at; try { at = JSON.parse(txt.slice(4)); } catch (e) { continue; }
-    out.push({h: n.h, name: String(at.n || ''), size: n.s || 0, key, nonce: k.slice(16, 24)});
+    if (n.t !== 0 || !n.k || !n.a) continue; nf++;
+    /* la chiave può avere più parti "handle:chiave/handle:chiave": provo quella della cartella e poi le altre */
+    const parts = String(n.k).split('/').filter(x => x.includes(':')).sort((a, b) => roots.has(b.split(':')[0]) - roots.has(a.split(':')[0]));
+    let done = false;
+    for (const part of parts) {
+      try {
+        const ek = b64u(part.slice(part.indexOf(':') + 1)); if (ek.length < 32 || ek.length % 16) continue;
+        const k = new Uint8Array(ek.length); for (let i = 0; i < ek.length; i += 16) k.set(await megaCbc(fk, ek.slice(i, i + 16)), i);
+        const key = new Uint8Array(16); for (let i = 0; i < 16; i++) key[i] = k[i] ^ k[i + 16];
+        const ab = b64u(n.a); if (!ab.length || ab.length % 16) continue;
+        const txt = new TextDecoder().decode(await megaCbc(key, ab)).replace(/\0+$/, '');
+        if (!txt.startsWith('MEGA{')) continue;
+        const at = JSON.parse(txt.slice(4).replace(/\0[\s\S]*$/, ''));
+        out.push({h: n.h, name: String(at.n || '').trim(), size: n.s || 0, key, nonce: k.slice(16, 24)}); done = true; break;
+      } catch (e) {}
+    }
+    if (!done) bad++;
   }
-  return {h, files: out.sort((a, b) => a.name.localeCompare(b.name, 'it', {numeric: true}))};
+  out.bad = bad; out.nf = nf;
+  return {h, bad: out.bad, nf: out.nf, all: out.map(f => f.name), files: out.sort((a, b) => a.name.localeCompare(b.name, 'it', {numeric: true}))};
 }
 async function megaFile(h, f) {
   const g = await megaApi(h, {a: 'g', g: 1, n: f.h, ssl: 2}); if (!g.g) throw new Error('nolink');
@@ -2865,7 +2876,7 @@ async function megaGet() {
     toast('Leggo la cartella dei file aggiornati…');
     let L; try { L = await megaList(MEGA_URL); } catch (e) { toast('Da qui non riesco a scaricare direttamente: apro la cartella su MEGA'); window.open(MEGA_URL, '_blank', 'noopener'); return; }
     const files = L.files.filter(f => /\.json$/i.test(f.name.trim()));
-    if (!files.length) { toast('Nella cartella non ci sono file .json'); return; }
+    if (!files.length) { toast(L.nf ? 'Nella cartella ho trovato ' + L.nf + ' file' + (L.all.length ? ' (' + L.all.slice(0, 6).join(', ') + (L.all.length > 6 ? '…' : '') + ')' : '') + (L.bad ? ', ' + L.bad + ' che non riesco a leggere' : '') + ', ma nessuno è un .json' : 'La cartella risulta vuota: controlla che il link sia quello giusto e che la cartella sia condivisa'); return; }
     let data = null, pdf = null; const names = [];
     for (const f of files) {
       toast('Scarico ' + f.name + '…');
