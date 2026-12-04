@@ -2814,7 +2814,7 @@ function changeQty(id, delta, deckId) {
 const listOf = x => Array.isArray(x) ? x : Object.values(x || {});
 const blobToUrl = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('read')); fr.readAsDataURL(b); });
 /* ---------- file aggiornati dalla cartella MEGA (scaricati e decifrati direttamente nell'app) ---------- */
-const MEGA_URL = 'https://mega.nz/folder/YURGxLiJ#DQHTABYZjQQh4lTQKwbxBA';
+const MEGA_URL = 'https://mega.nz/folder/VAZhwQxZ#DQHTABYZjQQh4lTQKwbxBA';
 const b64u = t => { t = String(t).replace(/-/g, '+').replace(/_/g, '/').replace(/,/g, ''); while (t.length % 4) t += '='; const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 /* AES-CBC senza riempimento con IV a zero (serve anche per AES-ECB su un blocco alla volta) */
 async function megaCbc(raw, data) {
@@ -2864,8 +2864,8 @@ async function megaGet() {
   try {
     toast('Leggo la cartella dei file aggiornati…');
     let L; try { L = await megaList(MEGA_URL); } catch (e) { toast('Da qui non riesco a scaricare direttamente: apro la cartella su MEGA'); window.open(MEGA_URL, '_blank', 'noopener'); return; }
-    const num = f => Number((f.name.match(/dati(\d+)\.json$/i) || [])[1]), files = L.files.filter(f => /^Marvelbattleworld_dati\d+\.json$/i.test(f.name.trim())).sort((a, b) => num(a) - num(b));
-    if (!files.length) { toast('Nella cartella non ci sono file Marvelbattleworld_dati00.json, 01…'); return; }
+    const files = L.files.filter(f => /\.json$/i.test(f.name.trim()));
+    if (!files.length) { toast('Nella cartella non ci sono file .json'); return; }
     let data = null, pdf = null; const names = [];
     for (const f of files) {
       toast('Scarico ' + f.name + '…');
